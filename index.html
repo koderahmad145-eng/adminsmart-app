@@ -249,6 +249,7 @@
     }
   
 /* ===== BITTOQOH SMART MOBILE DESIGN ADAPTATION ===== */
+#modalSortNis {display:none!important}
 :root {
   --brand-primary:#00894C; --brand-dark:#006B3B; --brand-mint:#C2E2CF;
   --brand-mint-dark:#A8CCB7; --brand-sage:#5E8F78; --accent-yellow:#FACC15;
@@ -2464,28 +2465,12 @@ button,input,select,textarea {font-family:'Plus Jakarta Sans',system-ui,sans-ser
     // FILTER / URUTKAN DATA SESUAI NIS (WAJIB SANDI LOGIN SUPABASE AUTH)
     // =========================================================================
     function openSortNisModal() {
-      const errBox = document.getElementById('sortNisErrorBox');
-      const passInput = document.getElementById('sortNisPasswordInput');
-      const dirSelect = document.getElementById('sortNisDirection');
-      const eyeIcon = document.getElementById('sortNisEyeIcon');
-
-      if (errBox) {
-        errBox.textContent = '';
-        errBox.classList.add('hidden');
-      }
-      if (passInput) {
-        passInput.type = 'password';
-        passInput.value = '';
-      }
-      if (eyeIcon) {
-        eyeIcon.setAttribute('data-lucide', 'eye');
-      }
-      if (dirSelect) {
-        dirSelect.value = nisSortDirection === 'asc' ? 'desc' : 'asc';
-      }
-
-      openModal('modalSortNis');
-      setTimeout(() => passInput && passInput.focus(), 120);
+      const direction = nisSortDirection === 'asc' ? 'desc' : 'asc';
+      sortRecordsByNis(direction);
+      renderTable();
+      showToast(direction === 'asc'
+        ? 'Data santri diurutkan berdasarkan NIS terkecil ke terbesar.'
+        : 'Data santri diurutkan berdasarkan NIS terbesar ke terkecil.');
     }
 
     function toggleSortPasswordVisibility() {
