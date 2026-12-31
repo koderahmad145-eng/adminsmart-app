@@ -4,6 +4,8 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
     <title>Admin Data Pondok Pesantren Al-Inaroh Banat</title>
+    <!-- Supabase JS v2 untuk autentikasi admin -->
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
     <!-- Tailwind CSS -->
     <script src="https://cdn.tailwindcss.com"></script>
     <!-- Font Awesome -->
@@ -528,8 +530,8 @@
                                 <span class="absolute left-4 top-1/2 -translate-y-1/2 text-gray-400 group-focus-within:text-mint-600 transition-colors">
                                     <i id="usernameIcon" class="fa-regular fa-user"></i>
                                 </span>
-                                <input type="text" id="loginUsername" required autocomplete="username"
-                                    placeholder="admin"
+                                <input type="email" id="loginUsername" required autocomplete="username"
+                                    placeholder="admin@adminutama.id" value="admin@adminutama.id"
                                     class="w-full pl-11 pr-4 py-3.5 rounded-2xl bg-gray-50 border border-gray-200 text-sm text-gray-800 placeholder-gray-400 focus:bg-white focus:border-mint-500 focus:ring-4 focus:ring-mint-500/15 outline-none transition-all">
                             </div>
                         </div>
@@ -694,8 +696,10 @@
             document.getElementById('sheetTitle').textContent = 'Login Admin';
             document.getElementById('sheetSubtitle').textContent = 'Masukkan kredensial akun pengurus Anda';
             document.getElementById('usernameLabel').textContent = 'Username / Email';
-            document.getElementById('loginUsername').placeholder = 'admin@gmail.com';
-            document.getElementById('loginUsername').value = 'admin@gmail.com';
+            document.getElementById('loginUsername').placeholder = 'admin@adminutama.id';
+            document.getElementById('loginUsername').value = 'admin@adminutama.id';
+            document.getElementById('loginPassword').value = '';
+            document.getElementById('loginPassword').type = 'password';
             document.getElementById('usernameIcon').className = 'fa-regular fa-user';
             hideErrorAlert();
             overlay.classList.remove('is-open');
@@ -725,7 +729,7 @@
             if (title) title.textContent = 'Login Admin';
             if (subtitle) subtitle.textContent = 'Masukkan kredensial akun pengurus Anda';
             if (label) label.textContent = 'Username / Email';
-            if (input) input.placeholder = 'admin';
+            if (input) { input.type = 'email'; input.placeholder = 'admin@adminutama.id'; input.value = 'admin@adminutama.id'; }
             if (icon) icon.className = 'fa-regular fa-user';
             hideErrorAlert();
         }
@@ -761,61 +765,143 @@
             document.getElementById('loginErrorAlert').classList.add('hidden');
         }
 
-        // 7. Submit Login dengan Efek Loading
-        function handleLoginSubmit(e) {
-            e.preventDefault();
-            hideErrorAlert();
+        // Supabase Auth resmi — konfigurasi mengikuti proyek alinaroh-santri pada kode referensi.
+        const SUPABASE_URL = 'https://wykfwddsmgcmmikdrhge.supabase.co';
+        const SUPABASE_PUBLISHABLE_KEY = 'sb_publishable_2GQ_sQi36fAQciSS7VBqhw_jgcpSLS6';
+        const ADMIN_EMAIL = 'admin@adminutama.id';
+        const supabaseClient = (window.supabase && typeof window.supabase.createClient === 'function')
+            ? window.supabase.createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY, {
+                auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true }
+              })
+            : null;
 
-            const username = document.getElementById('loginUsername').value.trim();
-            const password = document.getElementById('loginPassword').value.trim();
+        let authUiBusy = false;
+
+        function setLoginLoading(isLoading) {
             const btn = document.getElementById('loginSubmitBtn');
             const btnText = document.getElementById('loginBtnText');
             const btnIcon = document.getElementById('loginBtnIcon');
             const btnSpinner = document.getElementById('loginBtnSpinner');
+            if (btn) btn.disabled = isLoading;
+            if (btn) btn.classList.toggle('opacity-85', isLoading);
+            if (btn) btn.classList.toggle('cursor-not-allowed', isLoading);
+            if (btnText) btnText.textContent = isLoading ? 'Memverifikasi...' : 'Masuk Sekarang';
+            if (btnIcon) btnIcon.classList.toggle('hidden', isLoading);
+            if (btnSpinner) btnSpinner.classList.toggle('hidden', !isLoading);
+        }
 
-            // Set Loading State
-            btn.disabled = true;
-            btn.classList.add('opacity-85', 'cursor-not-allowed');
-            btnText.textContent = 'Memverifikasi...';
-            btnIcon.classList.add('hidden');
-            btnSpinner.classList.remove('hidden');
+        function enterAdminWorkspace(user, showWelcome = true) {
+            if (!user || String(user.email || '').toLowerCase() !== ADMIN_EMAIL) {
+                if (supabaseClient) supabaseClient.auth.signOut();
+                document.getElementById('mainApp').classList.add('hidden');
+                document.getElementById('loginPage').classList.remove('hidden');
+                showErrorAlert('Akun ini tidak memiliki akses ke AdminSmart.');
+                return;
+            }
+            closeLoginSheet();
+            document.getElementById('loginPage').classList.add('hidden');
+            document.getElementById('mainApp').classList.remove('hidden');
+            document.getElementById('activeRoleBadge').textContent = 'Panel Admin';
+            document.getElementById('dashboardWelcome').textContent = "Assalamu'alaikum, Admin!";
+            document.getElementById('loginPassword').value = '';
+            if (showWelcome) showInfoToast('Berhasil masuk sebagai Admin.');
+        }
 
-            setTimeout(() => {
-                // Simulasi validasi sederhana
-                const isValidAdmin = (username === 'admin' && password === '123456');
-                const isValidWali = false;
+        // 7. Login melalui Supabase Auth (bukan validasi lokal).
+        async function handleLoginSubmit(e) {
+            e.preventDefault();
+            hideErrorAlert();
+            if (authUiBusy) return;
 
-                // Reset Loading State
-                btn.disabled = false;
-                btn.classList.remove('opacity-85', 'cursor-not-allowed');
-                btnText.textContent = 'Masuk Sekarang';
-                btnIcon.classList.remove('hidden');
-                btnSpinner.classList.add('hidden');
+            if (!supabaseClient) {
+                showErrorAlert('Layanan autentikasi belum termuat. Periksa koneksi internet lalu muat ulang halaman.');
+                return;
+            }
 
-                if (isValidAdmin || isValidWali) {
-                    closeLoginSheet();
-                    document.getElementById('loginPage').classList.add('hidden');
-                    document.getElementById('mainApp').classList.remove('hidden');
-                    
-                    document.getElementById('activeRoleBadge').textContent = isValidAdmin ? 'Panel Admin' : 'Portal Wali Santri';
-                    document.getElementById('dashboardWelcome').textContent = isValidAdmin 
-                        ? "Assalamu'alaikum, Admin!" 
-                        : "Assalamu'alaikum, Wali Santri!";
-                    
-                    showInfoToast(`Berhasil masuk sebagai ${isValidAdmin ? 'Admin' : 'Wali Santri'}.`);
-                } else {
-                    showErrorAlert('Email atau kata sandi tidak sesuai. Gunakan email admin@gmail.com dan kata sandi akun admin yang terdaftar di Supabase.');
+            const email = document.getElementById('loginUsername').value.trim().toLowerCase();
+            const password = document.getElementById('loginPassword').value;
+            if (!email || !password) {
+                showErrorAlert('Email dan kata sandi wajib diisi.');
+                return;
+            }
+            if (email !== ADMIN_EMAIL) {
+                showErrorAlert('Gunakan email admin@adminutama.id untuk masuk ke AdminSmart.');
+                return;
+            }
+
+            authUiBusy = true;
+            setLoginLoading(true);
+            try {
+                const { data, error } = await supabaseClient.auth.signInWithPassword({ email, password });
+                if (error) {
+                    const message = String(error.message || '').toLowerCase();
+                    if (message.includes('invalid login credentials')) {
+                        showErrorAlert('Email atau kata sandi salah. Periksa kembali kredensial akun admin.');
+                    } else if (message.includes('email not confirmed')) {
+                        showErrorAlert('Email akun admin belum dikonfirmasi di Supabase Auth.');
+                    } else {
+                        showErrorAlert('Login gagal. Periksa koneksi atau konfigurasi autentikasi Supabase.');
+                    }
+                    return;
                 }
-            }, 900);
+                if (!data || !data.session || !data.user) {
+                    showErrorAlert('Supabase belum mengembalikan sesi login yang valid.');
+                    return;
+                }
+                enterAdminWorkspace(data.user, true);
+            } catch (err) {
+                showErrorAlert('Terjadi gangguan saat menghubungi Supabase. Coba lagi setelah koneksi stabil.');
+            } finally {
+                authUiBusy = false;
+                setLoginLoading(false);
+            }
         }
 
-        // 8. Logout kembali ke Halaman Login
-        function handleLogout() {
-            document.getElementById('mainApp').classList.add('hidden');
-            document.getElementById('loginPage').classList.remove('hidden');
-            document.getElementById('loginForm').reset();
-            showInfoToast('Anda telah keluar dari sistem.');
+        // 8. Logout mengakhiri sesi Supabase, bukan hanya menyembunyikan dashboard.
+        async function handleLogout() {
+            if (!supabaseClient) {
+                showErrorAlert('Layanan autentikasi belum tersedia.');
+                return;
+            }
+            try {
+                const { error } = await supabaseClient.auth.signOut();
+                if (error) throw error;
+                document.getElementById('mainApp').classList.add('hidden');
+                document.getElementById('loginPage').classList.remove('hidden');
+                document.getElementById('loginForm').reset();
+                document.getElementById('loginUsername').value = ADMIN_EMAIL;
+                hideErrorAlert();
+                showInfoToast('Anda telah keluar dari sistem.');
+            } catch (err) {
+                showInfoToast('Logout belum berhasil. Periksa koneksi lalu coba lagi.');
+            }
         }
+
+        // Pulihkan sesi Supabase yang masih valid saat halaman dibuka ulang.
+        async function initializeAdminAuth() {
+            if (!supabaseClient) {
+                document.getElementById('mainApp').classList.add('hidden');
+                document.getElementById('loginPage').classList.remove('hidden');
+                showErrorAlert('Klien Supabase belum termuat. Periksa koneksi internet lalu muat ulang halaman.');
+                return;
+            }
+            try {
+                const { data, error } = await supabaseClient.auth.getSession();
+                if (error) throw error;
+                if (data && data.session && data.session.user) {
+                    enterAdminWorkspace(data.session.user, false);
+                } else {
+                    document.getElementById('mainApp').classList.add('hidden');
+                    document.getElementById('loginPage').classList.remove('hidden');
+                }
+            } catch (err) {
+                document.getElementById('mainApp').classList.add('hidden');
+                document.getElementById('loginPage').classList.remove('hidden');
+                showErrorAlert('Sesi login belum dapat diperiksa. Muat ulang halaman dan coba kembali.');
+            }
+        }
+
+        initializeAdminAuth();
 
         // 9. Custom Toast Notification (Pengganti alert())
         function showInfoToast(message) {
