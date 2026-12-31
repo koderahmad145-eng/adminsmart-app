@@ -409,7 +409,61 @@
             #loginSheetCard #loginSubmitBtn { min-height:46px; }
         }
 
-        /* Transisi masuk dashboard yang halus, mengikuti pola slide-up. */
+        /* Posisikan logo tepat di tengah ruang antara status/header atas dan sheet bawah. */
+        #loginPage > .w-full.sm\\:max-w-\\[430px\\] {
+            position:relative;
+            display:flex;
+            flex-direction:column;
+        }
+        #loginPage > .w-full.sm\\:max-w-\\[430px\\] > .relative.z-10.px-6.pt-12 {
+            position:absolute !important;
+            inset:env(safe-area-inset-top,0px) 0 33% 0 !important;
+            width:100%;
+            min-height:0 !important;
+            height:auto !important;
+            padding:0 !important;
+            display:flex !important;
+            align-items:center !important;
+            justify-content:center !important;
+            margin:0 !important;
+            z-index:10;
+        }
+        #loginPage > .w-full.sm\\:max-w-\\[430px\\] > .relative.z-10.px-6.pt-12 > .relative.w-40 {
+            width:clamp(170px,42vw,220px) !important;
+            height:clamp(170px,42vw,220px) !important;
+            border-radius:48px !important;
+        }
+        #loginPage > .w-full.sm\\:max-w-\\[430px\\] > .relative.z-10.bg-white {
+            position:relative;
+            z-index:20;
+        }
+
+        /* Form minimal seperti InarohSmart: dua kolom input dan satu tombol MASUK. */
+        #loginSheetCard > .w-12.h-1\\.5 { margin-bottom:12px !important; }
+        #loginSheetCard > .flex.items-center.justify-between.mb-5 { display:none !important; }
+        #loginSheetCard #usernameLabel,
+        #loginSheetCard form > div:nth-of-type(2) label { display:none !important; }
+        #loginSheetCard form { display:flex; flex-direction:column; gap:12px !important; }
+        #loginSheetCard form > div { margin:0 !important; }
+        #loginSheetCard input:not([type=checkbox]) {
+            min-height:58px !important;
+            border-radius:18px !important;
+            padding-top:14px !important;
+            padding-bottom:14px !important;
+            font-size:16px !important;
+        }
+        #loginSheetCard #loginSubmitBtn {
+            min-height:62px !important;
+            margin:2px 0 0 !important;
+            border-radius:18px !important;
+            font-size:16px !important;
+            letter-spacing:.01em;
+        }
+        #loginSheetCard #loginBtnText { font-size:16px; text-transform:uppercase; }
+        #loginSheetCard #loginBtnIcon { display:none !important; }
+        #loginSheetCard #loginErrorAlert:not(.hidden) { display:flex !important; }
+
+                /* Transisi masuk dashboard yang halus, mengikuti pola slide-up. */
         @keyframes adminDashboardEnter {
             from { opacity:0; transform:translate3d(0,28px,0); filter:blur(3px); }
             to { opacity:1; transform:translate3d(0,0,0); filter:blur(0); }
