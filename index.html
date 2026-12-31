@@ -190,6 +190,13 @@
             flex:1 1 auto; min-height:0; justify-content:center;
             padding-top:calc(24px + env(safe-area-inset-top,0px)); padding-bottom:18px;
         }
+        /* Logo dan label diposisikan sebagai satu grup tepat di tengah area lingkaran. */
+        #loginPage > .w-full.sm\\:max-w-\\[430px\\] > .relative.z-10.px-6.pt-12 > .relative.w-20 {
+            margin-bottom:14px;
+        }
+        #loginPage > .w-full.sm\\:max-w-\\[430px\\] > .relative.z-10.px-6.pt-12 > .inline-flex {
+            margin-bottom:0;
+        }
         #loginPage > .w-full.sm\\:max-w-\\[430px\\] > .relative.z-10.bg-white {
             flex:0 0 auto; width:100%; margin-top:auto;
             padding-top:22px; padding-bottom:calc(22px + env(safe-area-inset-bottom,0px));
@@ -444,22 +451,7 @@
                     Portal Resmi Pesantren
                 </div>
 
-                <h1 class="text-2xl font-extrabold tracking-tight leading-tight">
-                    Al-Inaroh Banat
-                </h1>
-                <p class="text-mint-50/90 text-xs sm:text-sm font-medium mt-1.5 max-w-[280px] leading-relaxed">
-                    Kelola data santri, keuangan, surat menyurat, & pantau perkembangan putra-putri Anda dalam satu genggaman.
-                </p>
 
-                <!-- Quick Stats Pills (Info Ringkas) -->
-                <div class="flex items-center gap-2 mt-5">
-                    <span class="px-3 py-1.5 rounded-2xl bg-white/15 backdrop-blur-sm text-[11px] font-medium flex items-center gap-1.5">
-                        <i class="fa-solid fa-shield-halved text-mint-200"></i> Aman & Terenkripsi
-                    </span>
-                    <span class="px-3 py-1.5 rounded-2xl bg-white/15 backdrop-blur-sm text-[11px] font-medium flex items-center gap-1.5">
-                        <i class="fa-solid fa-bolt text-mint-200"></i> Akses Real-time
-                    </span>
-                </div>
             </div>
 
             <!-- Admin-only landing card -->
