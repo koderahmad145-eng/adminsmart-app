@@ -363,6 +363,35 @@
             transition:transform .24s var(--is-ease),filter .22s var(--is-ease),box-shadow .22s var(--is-ease);
         }
         #loginSheetCard #loginSubmitBtn:active { transform:scale(.98); filter:brightness(.96); }
+
+        /* Penyesuaian ruang popup agar seluruh form dan tombol terlihat tanpa tenggelam. */
+        #loginSheetCard {
+            max-height:calc(100dvh - env(safe-area-inset-top,0px) - 12px);
+            padding-top:10px;
+            padding-bottom:calc(16px + env(safe-area-inset-bottom,0px));
+        }
+        #loginSheetCard form { gap:10px; }
+        #loginSheetCard form > div { margin-bottom:0 !important; }
+        #loginSheetCard input:not([type=checkbox]) { min-height:46px; }
+        #loginSheetCard #loginSubmitBtn {
+            margin-top:2px;
+            min-height:50px;
+        }
+        #loginSheetCard .mb-6 { margin-bottom:12px !important; }
+        #loginSheetCard .mb-5 { margin-bottom:10px !important; }
+
+        /* Logo besar berada di tengah bidang hijau, bukan menempel header atas. */
+        #loginPage > .w-full.sm\\:max-w-\\[430px\\] > .relative.z-10.px-6.pt-12 {
+            justify-content:center;
+            align-items:center;
+            padding-top:0;
+            padding-bottom:0;
+        }
+        #loginPage .relative.z-10.px-6.pt-12 .rounded-\\[42px\\] {
+            width:clamp(132px, 38vw, 160px);
+            height:clamp(132px, 38vw, 160px);
+            margin:0;
+        }
         #customToast {
             top:calc(16px + env(safe-area-inset-top,0px)); max-width:min(90vw,420px);
             border:1px solid rgba(255,255,255,.10); box-shadow:0 12px 30px rgba(15,23,42,.18);
@@ -508,15 +537,12 @@
             <!-- Header Pembuka Login -->
             <div class="relative z-10 px-6 pt-12 pb-6 flex flex-col items-center text-center text-white">
                 <!-- Logo Badge with Shimmer -->
-                <div class="relative w-20 h-20 rounded-[24px] bg-white/20 backdrop-blur-md border border-white/30 flex items-center justify-center shadow-lg overflow-hidden mb-4">
+                <div class="relative w-40 h-40 rounded-[42px] bg-white/20 backdrop-blur-md border border-white/30 flex items-center justify-center shadow-2xl overflow-hidden mb-0">
                     <div class="absolute inset-0 shimmer-badge"></div>
-                    <i class="fa-solid fa-mosque text-3xl text-white"></i>
+                    <i class="fa-solid fa-mosque text-7xl text-white"></i>
                 </div>
                 
-                <div class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white/15 backdrop-blur-sm border border-white/20 text-[11px] font-semibold tracking-wider uppercase mb-2.5">
-                    <span class="w-1.5 h-1.5 rounded-full bg-mint-200 animate-pulse"></span>
-                    Portal Resmi Pesantren
-                </div>
+
 
 
             </div>
