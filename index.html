@@ -2865,43 +2865,59 @@
       }).join('');
     }
 
+    /* ID pembayaran yang hasilnya belum pasti dipakai lagi saat dicoba ulang,
+       supaya satu pembayaran tidak tercatat dua kali. */
+    const pembayaranBelumPasti = new Map();
+    let pembayaranSedangDiproses = false;
+
     async function submitPembayaranBaru(e) {
       e.preventDefault();
+      if (pembayaranSedangDiproses) return;
       const tagihanId = document.getElementById('keuBayarTagihanSelect').value;
-      const tghIdx = state.tagihan.findIndex(t => t.id === tagihanId);
-      if (tghIdx === -1) { showToast('Pilih tagihan santri terlebih dahulu.', 'error'); return; }
+      const tgh = state.tagihan.find(t => t.id === tagihanId);
+      if (!tgh) { showToast('Pilih tagihan santri terlebih dahulu.', 'error'); return; }
+      if (!supabaseClient) { showToast('Layanan data tidak termuat. Muat ulang halaman.', 'error'); return; }
 
-      const tgh = state.tagihan[tghIdx];
       const nominalBayar = Number(document.getElementById('keuBayarNominal').value || 0);
       const tanggalBayar = document.getElementById('keuBayarTanggal').value;
       const metode = document.getElementById('keuBayarMetode').value;
       const catatan = document.getElementById('keuBayarCatatan').value.trim();
+      if (!Number.isSafeInteger(nominalBayar) || nominalBayar <= 0) { showToast('Nominal pembayaran harus lebih besar dari nol.', 'error'); return; }
+      if (!tanggalBayar) { showToast('Tanggal pembayaran wajib diisi.', 'error'); return; }
 
-      const payRow = {
-        id: 'byr_' + Date.now(),
-        tagihan_id: tgh.id,
-        santri_id: tgh.santri_id || null,
-        nis: tgh.nis,
-        nama: tgh.nama,
-        kamar: tgh.kamar || '',
-        periode: tgh.periode,
-        tanggal: tanggalBayar,
-        nominal: nominalBayar,
-        metode,
-        catatan
-      };
-
-      const newTerbayar = Number(tgh.terbayar || 0) + nominalBayar;
-
-      if (supabaseClient) {
-        const { error: pErr } = await supabaseClient.from('pembayaran').insert(payRow);
-        if (pErr) { showToast('Gagal menyimpan pembayaran: ' + pErr.message, 'error'); return; }
-        const { error: tErr } = await supabaseClient.from('tagihan').update({ terbayar: newTerbayar }).eq('id', tgh.id);
-        if (tErr) { showToast('Gagal memperbarui status tagihan: ' + tErr.message, 'error'); return; }
+      const kunci = JSON.stringify([tgh.id, nominalBayar, tanggalBayar, metode, catatan]);
+      const id = pembayaranBelumPasti.get(kunci) || ('byr_' + Date.now() + '_' + crypto.getRandomValues(new Uint32Array(1))[0].toString(36));
+      pembayaranBelumPasti.set(kunci, id);
+      pembayaranSedangDiproses = true;
+      let hasil = null;
+      try {
+        const { data, error } = await supabaseClient.rpc('bayar_tagihan', {
+          p_id: id, p_tagihan_id: tgh.id, p_tanggal: tanggalBayar,
+          p_nominal: nominalBayar, p_metode: metode, p_catatan: catatan
+        });
+        if (!error) hasil = data;
+      } catch (err) {
+      } finally {
+        pembayaranSedangDiproses = false;
       }
-
-      state.tagihan[tghIdx].terbayar = newTerbayar;
-      state.pembayaran.unshift(payRow);
+      if (!hasil) {
+        showToast('Pembayaran belum dipastikan. Periksa internet lalu tekan simpan lagi; tidak akan tercatat dua kali.', 'error');
+        return;
+      }
+      pembayaranBelumPasti.delete(kunci);
+      if (hasil.terbayar !== undefined) {
+        const terbaru = state.tagihan.find(t => t.id === tgh.id);
+        if (terbaru) terbaru.terbayar = Number(hasil.terbayar);
+      }
+      if (!hasil.ok) {
+        onKeuBayarNisTyped(document.getElementById('keuBayarNisInput').value);
+        renderKeuanganTables();
+        showToast(hasil.kode === 'LEBIH_BAYAR'
+          ? 'Nominal melebihi sisa tagihan. Sisa saat ini: ' + formatRupiah(hasil.sisa) + '.'
+          : 'Gagal menyimpan pembayaran: ' + (hasil.message || 'ditolak server.'), 'error');
+        return;
+      }
+      if (!state.pembayaran.some(p => p.id === hasil.pembayaran.id)) state.pembayaran.unshift(hasil.pembayaran);
 
       document.getElementById('keuBayarNominal').value = '';
       document.getElementById('keuBayarCatatan').value = '';
