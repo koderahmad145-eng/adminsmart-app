@@ -40,7 +40,7 @@
   <!-- Lucide Icons -->
   <script src="https://unpkg.com/lucide@latest"></script>
   <!-- SheetJS (xlsx) -->
-  <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+  <script src="https://cdn.sheetjs.com/xlsx-0.20.2/package/dist/xlsx.full.min.js"></script>
   <!-- AOS JS -->
   <script src="https://unpkg.com/aos@2.3.1/dist/aos.js"></script>
   <!-- Three.js & Vanta.js NET -->
@@ -1546,6 +1546,31 @@
       isRefreshing: false
     };
 
+    /* Tanggal hari ini menurut WIB (bukan UTC), format YYYY-MM-DD. */
+    function tanggalHariIni() {
+      return new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Jakarta', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date());
+    }
+
+    const normNis = v => String(v || '').trim().toLowerCase();
+    const isSantriAktif = r => r.statusKamar !== 'Diarsipkan' && r.statusKamar !== 'Diberhentikan';
+
+    /* Supabase membatasi 1000 baris per permintaan, jadi data diambil bertahap. */
+    async function ambilSemuaBaris(tabel) {
+      const hasil = [];
+      for (let dari = 0; ; dari += 1000) {
+        const { data, error } = await supabaseClient.from(tabel).select('*').order('id', { ascending: true }).range(dari, dari + 999);
+        if (error) return { data: null, error };
+        hasil.push(...(data || []));
+        if (!data || data.length < 1000) break;
+      }
+      hasil.sort((a, b) => String(b.created_at || '').localeCompare(String(a.created_at || '')));
+      return { data: hasil, error: null };
+    }
+
+    function pesanSimpanSantri(error, nis) {
+      return error?.code === '23505' ? `NIS "${nis}" sudah dipakai santri lain.` : (error?.message || 'Kesalahan server.');
+    }
+
     function formatRupiah(num) {
       return 'Rp ' + Number(num || 0).toLocaleString('id-ID');
     }
@@ -1841,28 +1866,6 @@
       };
     }
 
-    async function ensureBittoqohWalletRow(nis, noWali = '') {
-      const cleanNis = String(nis || '').trim();
-      const cleanHp = String(noWali || '').trim();
-      if (!supabaseClient || !cleanNis) return;
-      try {
-        const payload = {
-          id: 'dompet_' + cleanNis,
-          nis: cleanNis,
-          saldo: 0,
-          totalTopUp: 0,
-          totalKeluar: 0,
-          updated_at: new Date().toISOString()
-        };
-        if (cleanHp) {
-          payload.no_wali = cleanHp;
-        }
-        await supabaseClient
-          .from('bittoqoh_dompet')
-          .upsert(payload, { onConflict: 'nis', ignoreDuplicates: true });
-      } catch (e) {}
-    }
-
     async function syncSantriUpsertToSupabase(rec) {
       if (!supabaseClient) {
         return { ok: false, message: 'Klien Supabase belum aktif.' };
@@ -1871,19 +1874,18 @@
         const payload = mapRecordToSupabaseRow(rec);
         const { data, error } = await supabaseClient
           .from('santri')
-          .upsert(payload, { onConflict: 'nis' })
+          .insert(payload)
           .select();
 
         if (error) {
           setSyncBadge('Gagal Simpan', false);
-          return { ok: false, message: error.message };
+          return { ok: false, message: pesanSimpanSantri(error, payload.nis) };
         }
         if (!Array.isArray(data) || data.length === 0) {
           setSyncBadge('Cek RLS / NIS', false);
           return { ok: false, message: 'Tidak ada baris tersimpan di Supabase (cek policy RLS atau NIS).' };
         }
 
-        await ensureBittoqohWalletRow(payload.nis, payload.hp);
         setSyncBadge('alinaroh-santri', true);
         return { ok: true, row: data[0] };
       } catch (e) {
@@ -1910,14 +1912,13 @@
 
         if (error) {
           setSyncBadge('Gagal Simpan', false);
-          return { ok: false, message: error.message };
+          return { ok: false, message: pesanSimpanSantri(error, payload.nis) };
         }
         if (!Array.isArray(data) || data.length === 0) {
           setSyncBadge('Baris Tidak Ditemukan', false);
           return { ok: false, message: `Baris santri dengan id "${rowId}" tidak ditemukan di Supabase.` };
         }
 
-        await ensureBittoqohWalletRow(updateBody.nis, updateBody.hp);
         setSyncBadge('alinaroh-santri', true);
         return { ok: true, row: data[0] };
       } catch (e) {
@@ -1965,9 +1966,9 @@
     }
 
     async function syncHistoryToSupabase(entry) {
-      if (!supabaseClient) return;
+      if (!supabaseClient) return { ok: false, message: 'Klien Supabase belum aktif.' };
       try {
-        await supabaseClient.from('riwayat_santri').upsert({
+        const { error } = await supabaseClient.from('riwayat_santri').upsert({
           id: entry.id,
           nis: entry.nis || '-',
           kategori: entry.kategori || 'riwayat',
@@ -1985,13 +1986,16 @@
             sudahKembali: Boolean(entry.sudahKembali)
           })
         }, { onConflict: 'id' });
-      } catch (e) {}
+        return error ? { ok: false, message: error.message } : { ok: true };
+      } catch (e) {
+        return { ok: false, message: e?.message || 'Kesalahan jaringan.' };
+      }
     }
 
     async function syncInformasiUpsertToSupabase(item) {
-      if (!supabaseClient) return;
+      if (!supabaseClient) return { ok: false, message: 'Klien Supabase belum aktif.' };
       try {
-        await supabaseClient.from('papan_informasi').upsert({
+        const { error } = await supabaseClient.from('papan_informasi').upsert({
           id: item.id,
           target_mode: item.targetMode || 'all',
           nis: item.nis || '',
@@ -2000,14 +2004,20 @@
           isi: item.isi || '',
           tanggal: item.tanggal || ''
         }, { onConflict: 'id' });
-      } catch (e) {}
+        return error ? { ok: false, message: error.message } : { ok: true };
+      } catch (e) {
+        return { ok: false, message: e?.message || 'Kesalahan jaringan.' };
+      }
     }
 
     async function syncInformasiDeleteToSupabase(id) {
-      if (!supabaseClient) return;
+      if (!supabaseClient) return { ok: false, message: 'Klien Supabase belum aktif.' };
       try {
-        await supabaseClient.from('papan_informasi').delete().eq('id', id);
-      } catch (e) {}
+        const { error } = await supabaseClient.from('papan_informasi').delete().eq('id', id);
+        return error ? { ok: false, message: error.message } : { ok: true };
+      } catch (e) {
+        return { ok: false, message: e?.message || 'Kesalahan jaringan.' };
+      }
     }
 
     function dedupeHistoryById(list) {
@@ -2032,12 +2042,12 @@
       if (!supabaseClient) return;
       try {
         const [tRes, pRes, rRes, hRes, mRes, iRes] = await Promise.all([
-          supabaseClient.from('tagihan').select('*').order('created_at', { ascending: false }),
-          supabaseClient.from('pembayaran').select('*').order('created_at', { ascending: false }),
-          supabaseClient.from('raport').select('*'),
-          supabaseClient.from('riwayat_santri').select('*'),
-          supabaseClient.from('mapel_kelas').select('*'),
-          supabaseClient.from('papan_informasi').select('*')
+          ambilSemuaBaris('tagihan'),
+          ambilSemuaBaris('pembayaran'),
+          ambilSemuaBaris('raport'),
+          ambilSemuaBaris('riwayat_santri'),
+          ambilSemuaBaris('mapel_kelas'),
+          ambilSemuaBaris('papan_informasi')
         ]);
 
         if (!tRes.error && Array.isArray(tRes.data)) state.tagihan = tRes.data;
@@ -2056,7 +2066,7 @@
           }));
         }
 
-        const nextMapel = {};
+        const nextMapel = mRes.error ? state.mapelKelas : {};
         if (!mRes.error && Array.isArray(mRes.data)) {
           mRes.data.forEach(row => {
             const kls = String(row.kelas || '').trim();
@@ -2113,10 +2123,7 @@
       }
 
       try {
-        const { data, error } = await supabaseClient
-          .from('santri')
-          .select('*')
-          .order('created_at', { ascending: false });
+        const { data, error } = await ambilSemuaBaris('santri');
 
         if (!error && Array.isArray(data)) {
           state.records = data.map(mapSupabaseRowToRecord);
@@ -2144,15 +2151,18 @@
       updateKpis();
     }
 
-    function pushHistoryEntry(entry) {
+    async function pushHistoryEntry(entry) {
       const fullEntry = {
         id: entry.id || ('hist_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6)),
         createdAt: entry.createdAt || new Date().toLocaleString('id-ID'),
         ...entry
       };
-      state.history = dedupeHistoryById([fullEntry, ...state.history]);
-      saveRecords();
-      syncHistoryToSupabase(fullEntry);
+      const res = await syncHistoryToSupabase(fullEntry);
+      if (res.ok) {
+        state.history = dedupeHistoryById([fullEntry, ...state.history]);
+        saveRecords();
+      }
+      return res;
     }
 
     function showToast(msg, type = 'success') {
@@ -2594,9 +2604,10 @@
         tanggal: new Date().toLocaleDateString('id-ID', { day: '2-digit', month: 'short', year: 'numeric' })
       };
 
+      const res = await syncInformasiUpsertToSupabase(item);
+      if (!res.ok) { showToast('Gagal menyimpan informasi: ' + res.message, 'error'); return; }
       state.informasi.unshift(item);
       saveRecords();
-      await syncInformasiUpsertToSupabase(item);
 
       document.getElementById('infoJudulInput').value = '';
       document.getElementById('infoIsiInput').value = '';
@@ -2607,9 +2618,10 @@
     }
 
     async function deleteInformasiItem(id) {
+      const res = await syncInformasiDeleteToSupabase(id);
+      if (!res.ok) { showToast('Gagal menghapus informasi: ' + res.message, 'error'); return; }
       state.informasi = state.informasi.filter(x => x.id !== id);
       saveRecords();
-      await syncInformasiDeleteToSupabase(id);
       renderInformasiTable();
       showToast('Informasi dihapus dari papan informasi.', 'info');
     }
@@ -2690,7 +2702,7 @@
 
     async function openKeuanganModal() {
       refreshGlobalNisDatalist();
-      document.getElementById('keuBayarTanggal').value = new Date().toISOString().slice(0, 10);
+      document.getElementById('keuBayarTanggal').value = tanggalHariIni();
       await loadExtraModulesFromSupabase();
       populateKeuFilterOptions();
       onKeuTargetModeChange();
@@ -2730,12 +2742,13 @@
 
     function getSelectedSantriForTagihan() {
       const mode = document.getElementById('keuTargetMode').value;
-      if (mode === 'all') return [...state.records];
+      if (mode === 'all') return state.records.filter(isSantriAktif);
       if (mode === 'filter') {
         const fKamar = document.getElementById('keuFilterKamar').value;
         const fKelas = document.getElementById('keuFilterKelas').value;
         const fStatus = document.getElementById('keuFilterStatusKamar').value;
         return state.records.filter(r =>
+          isSantriAktif(r) &&
           (!fKamar || r.kamar === fKamar) &&
           (!fKelas || r.kelas === fKelas) &&
           (!fStatus || r.statusKamar === fStatus)
@@ -2783,6 +2796,14 @@
       const nominal = Number(document.getElementById('keuTagihanNominal').value || 0);
       const skipDup = Boolean(document.getElementById('keuSkipDuplicate').checked);
 
+      if (!periode || !ket) { showToast('Periode dan keterangan tagihan wajib diisi.', 'error'); return; }
+      if (!Number.isSafeInteger(nominal) || nominal <= 0) { showToast('Nominal tagihan harus lebih besar dari nol.', 'error'); return; }
+
+      // Ambil tagihan terbaru dulu, supaya tagihan dari komputer lain ikut terdeteksi.
+      const terbaru = await ambilSemuaBaris('tagihan');
+      if (terbaru.error) { showToast('Gagal memeriksa tagihan yang sudah ada: ' + terbaru.error.message, 'error'); return; }
+      state.tagihan = terbaru.data;
+
       const rowsToInsert = [];
       let skipped = 0;
 
@@ -2818,14 +2839,12 @@
       if (btn) btn.disabled = true;
 
       if (supabaseClient) {
-        for (let i = 0; i < rowsToInsert.length; i += BATCH_SIZE) {
-          const batch = rowsToInsert.slice(i, i + BATCH_SIZE);
-          const { error } = await supabaseClient.from('tagihan').insert(batch);
-          if (error) {
-            if (btn) btn.disabled = false;
-            showToast(`Gagal batch ${Math.floor(i / BATCH_SIZE) + 1}: ${error.message}`, 'error');
-            return;
-          }
+        // Satu permintaan: tersimpan semua atau tidak sama sekali.
+        const { error } = await supabaseClient.from('tagihan').insert(rowsToInsert);
+        if (error) {
+          if (btn) btn.disabled = false;
+          showToast('Gagal menyimpan tagihan: ' + error.message, 'error');
+          return;
         }
       }
 
@@ -2972,7 +2991,7 @@
 
     async function openSakitCatatanModal() {
       refreshGlobalNisDatalist();
-      document.getElementById('sakitTanggalInput').value = new Date().toISOString().slice(0, 10);
+      document.getElementById('sakitTanggalInput').value = tanggalHariIni();
       await loadExtraModulesFromSupabase();
       renderSakitCatatanTable();
       switchSakitSheet('input');
@@ -3001,7 +3020,7 @@
       const judul = document.getElementById('sakitJudulInput').value.trim();
       const ket = document.getElementById('sakitKetInput').value.trim();
 
-      pushHistoryEntry({
+      const res = await pushHistoryEntry({
         id: 'sakit_' + Date.now(),
         santriId: santri.id,
         nis: santri.nis || '-',
@@ -3016,6 +3035,7 @@
         createdAt: tanggal,
         canReturnOneClick: false
       });
+      if (!res.ok) { showToast('Gagal menyimpan catatan: ' + res.message, 'error'); return; }
 
       e.target.reset();
       document.getElementById('sakitTanggalInput').value = tanggal;
@@ -3029,7 +3049,7 @@
       const sample = [{
         NIS: state.records[0]?.nis || '2026001',
         Kategori: 'Sakit',
-        Tanggal: new Date().toISOString().slice(0, 10),
+        Tanggal: tanggalHariIni(),
         Judul: 'Demam ringan',
         Keterangan: 'Istirahat di UKS'
       }];
@@ -3050,6 +3070,7 @@
           const sheet = wb.Sheets[wb.SheetNames[0]];
           const rows = XLSX.utils.sheet_to_json(sheet, { defval: '' });
           const batchPayloads = [];
+          const entryBaru = [];
           let matchedCount = 0;
 
           rows.forEach((row, idx) => {
@@ -3061,7 +3082,7 @@
             const santri = state.records.find(r => String(r.nis || '').trim().toLowerCase() === nis.toLowerCase());
             if (!santri) return;
             const kategori = getVal('Kategori') || 'Catatan Umum';
-            const tanggal = getVal('Tanggal') || new Date().toISOString().slice(0, 10);
+            const tanggal = getVal('Tanggal') || tanggalHariIni();
             const judul = getVal('Judul') || kategori;
             const ket = getVal('Keterangan') || '-';
             const id = `sakit_xl_${Date.now()}_${idx}`;
@@ -3081,7 +3102,7 @@
               createdAt: tanggal,
               canReturnOneClick: false
             };
-            state.history.unshift(entry);
+            entryBaru.push(entry);
             batchPayloads.push({
               id: entry.id,
               nis: entry.nis,
@@ -3101,14 +3122,14 @@
           });
 
           if (supabaseClient && batchPayloads.length) {
-            for (let i = 0; i < batchPayloads.length; i += BATCH_SIZE) {
-              await supabaseClient.from('riwayat_santri').upsert(batchPayloads.slice(i, i + BATCH_SIZE), { onConflict: 'id' });
-            }
+            const { error } = await supabaseClient.from('riwayat_santri').insert(batchPayloads);
+            if (error) { showToast('Gagal mengimpor catatan: ' + error.message, 'error'); return; }
+            state.history = dedupeHistoryById([...entryBaru, ...state.history]);
           }
           saveRecords();
           renderSakitCatatanTable();
           switchSakitSheet('daftar');
-          showToast(`${matchedCount} catatan berhasil diimpor dari Excel.`);
+          showToast(`${matchedCount} catatan berhasil diimpor${rows.length > matchedCount ? `, ${rows.length - matchedCount} baris dilewati karena NIS tidak ditemukan` : ''}.`);
         } catch (err) {
           showToast('Gagal membaca file Excel catatan.', 'error');
         }
@@ -3217,19 +3238,16 @@
     async function saveMapelKelasToSupabase() {
       const kls = document.getElementById('mapelKelasInput').value.trim();
       if (!kls) { showToast('Isi nama kelas terlebih dahulu.', 'error'); return; }
+      if (!supabaseClient) { showToast('Klien Supabase belum aktif.', 'error'); return; }
+      const { error } = await supabaseClient.from('mapel_kelas').upsert({
+        id: 'mapel_' + kls,
+        kelas: kls,
+        daftar_mapel: state.activeMapelDraft,
+        updated_at: new Date().toISOString()
+      }, { onConflict: 'kelas' });
+      if (error) { showToast('Gagal menyimpan mapel kelas: ' + error.message, 'error'); return; }
       state.mapelKelas[kls] = [...state.activeMapelDraft];
       saveRecords();
-
-      if (supabaseClient) {
-        const { error } = await supabaseClient.from('mapel_kelas').upsert({
-          kelas: kls,
-          daftar_mapel: state.activeMapelDraft
-        }, { onConflict: 'kelas' });
-        if (error) {
-          showToast('Gagal menyimpan mapel_kelas ke Supabase: ' + error.message, 'error');
-          return;
-        }
-      }
       onRaportNisTyped(document.getElementById('raportNisInput').value);
       showToast(`Daftar mapel kelas "${kls}" disimpan.`);
     }
@@ -3271,7 +3289,13 @@
           const wb = XLSX.read(ev.target.result, { type: 'binary' });
           const sheet = wb.Sheets[wb.SheetNames[0]];
           const rows = XLSX.utils.sheet_to_json(sheet, { defval: '' });
+          const lama = await cariRaportLama();
+          if (lama.error) { showToast('Gagal memeriksa raport yang sudah ada: ' + lama.error.message, 'error'); return; }
           const toInsert = [];
+          const nisDipakai = new Set();
+          const nisGanda = [];
+          let dilewati = 0;
+          let diganti = 0;
 
           rows.forEach((row, idx) => {
             const getVal = key => {
@@ -3280,6 +3304,12 @@
             };
             const nis = getVal('NIS');
             if (!nis) return;
+            const santri = state.records.find(r => normNis(r.nis) === normNis(nis));
+            if (!santri) { dilewati++; return; }
+            if (nisDipakai.has(normNis(nis))) { nisGanda.push(nis); return; }
+            nisDipakai.add(normNis(nis));
+            const raportLama = lama.peta.get(kunciRaport(santri.nis, tahun, semester));
+            if (raportLama) diganti++;
             const rowKelas = getVal('Kelas') || kls || '-';
             const detailNilai = {};
             const numericVals = [];
@@ -3304,8 +3334,8 @@
             }
 
             toInsert.push({
-              id: `rpt_xl_${Date.now()}_${idx}`,
-              nis,
+              id: raportLama?.id || `rpt_xl_${Date.now()}_${idx}`,
+              nis: santri.nis,
               tahun_ajaran: tahun,
               semester,
               kelas: rowKelas,
@@ -3316,16 +3346,16 @@
             });
           });
 
-          if (supabaseClient && toInsert.length) {
-            for (let i = 0; i < toInsert.length; i += BATCH_SIZE) {
-              const { error } = await supabaseClient.from('raport').insert(toInsert.slice(i, i + BATCH_SIZE));
-              if (error) { showToast('Gagal import raport: ' + error.message, 'error'); return; }
-            }
-          }
-          state.raport = [...toInsert, ...state.raport];
+          if (nisGanda.length) { showToast('Impor dibatalkan. NIS ganda di file: ' + nisGanda.slice(0, 5).join(', ') + '.', 'error'); return; }
+          if (!toInsert.length) { showToast('Tidak ada NIS yang cocok di file Excel.', 'error'); return; }
+          if (diganti && !window.confirm(`${diganti} raport ${tahun} (${semester}) sudah ada dan akan diganti. Lanjutkan?`)) return;
+          const { error } = await supabaseClient.from('raport').upsert(toInsert, { onConflict: 'id' });
+          if (error) { showToast('Gagal import raport: ' + error.message, 'error'); return; }
+          const idBaru = new Set(toInsert.map(r => r.id));
+          state.raport = [...toInsert, ...state.raport.filter(r => !idBaru.has(r.id))];
           renderRaportTable();
           switchRaportSheet('daftar');
-          showToast(`${toInsert.length} data raport berhasil diimpor.`);
+          showToast(`${toInsert.length} data raport berhasil diimpor${dilewati ? `, ${dilewati} baris dilewati karena NIS tidak ditemukan` : ''}.`);
         } catch (err) {
           showToast('Gagal membaca file Excel raport.', 'error');
         }
@@ -3360,6 +3390,16 @@
       `).join('');
     }
 
+    const kunciRaport = (nis, tahun, semester) => [nis, tahun, semester].map(normNis).join('|');
+
+    /* Daftar raport terbaru, supaya semester yang sama diperbarui dan tidak dobel. */
+    async function cariRaportLama() {
+      const { data, error } = await ambilSemuaBaris('raport');
+      if (error) return { error, peta: new Map() };
+      state.raport = data;
+      return { error: null, peta: new Map(data.map(r => [kunciRaport(r.nis, r.tahun_ajaran, r.semester), r])) };
+    }
+
     async function submitRaportBaru(e) {
       e.preventDefault();
       const nis = document.getElementById('raportNisInput').value.trim();
@@ -3377,6 +3417,14 @@
         }
       });
 
+      const tahunRaport = document.getElementById('raportTahunInput').value.trim();
+      const semesterRaport = document.getElementById('raportSemesterInput').value;
+      if (!tahunRaport) { showToast('Tahun ajaran wajib diisi.', 'error'); return; }
+      const lama = await cariRaportLama();
+      if (lama.error) { showToast('Gagal memeriksa raport yang sudah ada: ' + lama.error.message, 'error'); return; }
+      const raportLama = lama.peta.get(kunciRaport(santri.nis, tahunRaport, semesterRaport));
+      if (raportLama && !window.confirm(`Raport ${santri.nama} ${tahunRaport} (${semesterRaport}) sudah ada. Ganti dengan nilai yang baru?`)) return;
+
       let predikat = document.getElementById('raportPredikatInput').value.trim();
       if (!predikat && scores.length) {
         const avg = scores.reduce((a, b) => a + b, 0) / scores.length;
@@ -3384,10 +3432,10 @@
       }
 
       const row = {
-        id: 'rpt_' + Date.now(),
+        id: raportLama?.id || ('rpt_' + Date.now()),
         nis: santri.nis || '-',
-        tahun_ajaran: document.getElementById('raportTahunInput').value.trim(),
-        semester: document.getElementById('raportSemesterInput').value,
+        tahun_ajaran: tahunRaport,
+        semester: semesterRaport,
         kelas: santri.kelas || '-',
         predikat: predikat || '-',
         catatan: document.getElementById('raportCatatanInput').value.trim(),
@@ -3396,11 +3444,11 @@
       };
 
       if (supabaseClient) {
-        const { error } = await supabaseClient.from('raport').insert(row);
+        const { error } = await supabaseClient.from('raport').upsert(row, { onConflict: 'id' });
         if (error) { showToast('Gagal simpan raport ke Supabase: ' + error.message, 'error'); return; }
       }
 
-      state.raport.unshift(row);
+      state.raport = [row, ...state.raport.filter(r => r.id !== row.id)];
       document.getElementById('raportPredikatInput').value = '';
       document.getElementById('raportCatatanInput').value = '';
       document.querySelectorAll('.raport-mapel-score').forEach(inp => { inp.value = ''; });
@@ -3661,6 +3709,8 @@
       e.preventDefault();
       const fields = collectFormData('add');
       if (!fields.nama) { showToast('Nama santri wajib diisi.', 'error'); return; }
+      const pemilikNis = fields.nis && state.records.find(r => normNis(r.nis) === normNis(fields.nis));
+      if (pemilikNis) { showToast(`NIS "${fields.nis}" sudah dipakai ${pemilikNis.nama} (${pemilikNis.statusKamar}).`, 'error'); return; }
       const newRec = {
         id: 'snr_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
         foto: document.getElementById('addPhotoData').value || '',
@@ -3676,7 +3726,7 @@
 
       const savedRec = mapSupabaseRowToRecord(syncRes.row || mapRecordToSupabaseRow(newRec));
       state.records.unshift(savedRec);
-      pushHistoryEntry({
+      const riwayatRes = await pushHistoryEntry({
         santriId: savedRec.id,
         nis: savedRec.nis || '-',
         nama: savedRec.nama,
@@ -3690,7 +3740,8 @@
       saveRecords();
       closeModal('modalAdd');
       renderTable();
-      showToast(`Data santri "${savedRec.nama}" tersimpan penuh ke Supabase.`);
+      if (riwayatRes.ok) showToast(`Data santri "${savedRec.nama}" tersimpan penuh ke Supabase.`);
+      else showToast(`Data santri "${savedRec.nama}" tersimpan, tetapi catatan riwayatnya gagal: ${riwayatRes.message}`, 'error');
     }
 
     function openViewModal(id) {
@@ -3813,6 +3864,10 @@
       if (idx === -1) return;
       const fields = collectFormData('edit');
       if (!fields.nama) { showToast('Nama santri wajib diisi.', 'error'); return; }
+      if (!fields.nis) { showToast('NIS tidak boleh dikosongkan.', 'error'); return; }
+      const pemilikNis = state.records.find(r => r.id !== id && normNis(r.nis) === normNis(fields.nis));
+      if (pemilikNis) { showToast(`NIS "${fields.nis}" sudah dipakai ${pemilikNis.nama} (${pemilikNis.statusKamar}).`, 'error'); return; }
+      const nisBerubah = fields.nis !== state.records[idx].nis;
       const updated = { ...state.records[idx], ...fields, foto: document.getElementById('editPhotoData').value || '' };
 
       const syncRes = await syncSantriUpdateByIdToSupabase(updated);
@@ -3825,6 +3880,7 @@
       state.records[idx] = savedRec;
       saveRecords();
       closeModal('modalEdit');
+      if (nisBerubah) await loadRecords(true);
       renderTable();
       showToast(`Perubahan 28 kolom "${savedRec.nama}" tersimpan ke Supabase.`);
     }
@@ -3874,9 +3930,17 @@
         return;
       }
 
-      target.statusKamar = 'Aktif';
-      saveRecords();
+      const { data: aktifRow, error: aktifErr } = await supabaseClient.from('santri').select('status_kamar').eq('id', id).maybeSingle();
+      let statusErr = aktifErr;
+      if (!aktifErr && ['Diarsipkan', 'Diberhentikan'].includes(String(aktifRow?.status_kamar || '').trim())) {
+        statusErr = (await supabaseClient.from('santri').update({ status_kamar: 'Aktif' }).eq('id', id)).error;
+      }
       await loadRecords(true);
+      if (statusErr) {
+        renderTable();
+        showToast('Santri sudah diaktifkan, tetapi statusnya gagal diperbarui: ' + statusErr.message, 'error');
+        return;
+      }
       state.recordsView = 'archived';
       renderTable();
       showToast(`Data santri "${target.nama}" berhasil dikembalikan ke daftar aktif.`, 'success');
@@ -3919,10 +3983,15 @@
           const wb = XLSX.read(ev.target.result, { type: 'binary' });
           const sheet = wb.Sheets[wb.SheetNames[0]];
           const jsonRows = XLSX.utils.sheet_to_json(sheet, { defval: '' });
-          let addedCount = 0;
+          const muat = await loadRecords(true);
+          if (!muat.ok) { showToast('Impor dibatalkan. Gagal memuat data santri terbaru: ' + muat.message, 'error'); return; }
+
           const importedList = [];
+          const nisDipakai = new Set();
+          const nisGanda = [];
+          let baru = 0, diperbarui = 0, arsip = 0, angkaPanjang = 0;
           jsonRows.forEach(row => {
-            const rec = createEmptyRecord();
+            const isian = {};
             COLUMNS.forEach(col => {
               const matchingKey = Object.keys(row).find(k =>
                 k.trim().toLowerCase() === col.label.toLowerCase() ||
@@ -3930,35 +3999,46 @@
                 (col.key === 'kamar' && k.trim().toLowerCase() === 'domisili') ||
                 (col.key === 'statusKamar' && k.trim().toLowerCase() === 'status domisili')
               );
-              if (matchingKey) rec[col.key] = String(row[matchingKey] ?? '').trim();
+              if (!matchingKey) return;
+              if (typeof row[matchingKey] === 'number' && Math.abs(row[matchingKey]) > 999999999999999) angkaPanjang++;
+              const nilai = String(row[matchingKey] ?? '').trim();
+              if (nilai) isian[col.key] = nilai; // sel kosong tidak menghapus data lama
             });
-            if (rec.nama || rec.nis || rec.nisn) {
-              importedList.push(rec);
-              addedCount++;
+            if (!isian.nama && !isian.nis && !isian.nisn) return;
+            if (isian.nis) {
+              if (nisDipakai.has(normNis(isian.nis))) { nisGanda.push(isian.nis); return; }
+              nisDipakai.add(normNis(isian.nis));
             }
+            const lama = isian.nis && state.records.find(r => normNis(r.nis) === normNis(isian.nis));
+            if (lama && !isSantriAktif(lama)) { arsip++; return; }
+            if (lama) { importedList.push({ ...lama, ...isian, nis: lama.nis }); diperbarui++; }
+            else { importedList.push({ ...createEmptyRecord(), ...isian }); baru++; }
           });
 
-          if (supabaseClient && importedList.length) {
-            for (let i = 0; i < importedList.length; i += BATCH_SIZE) {
-              const batch = importedList.slice(i, i + BATCH_SIZE).map(mapRecordToSupabaseRow);
-              const { error } = await supabaseClient.from('santri').upsert(batch, { onConflict: 'nis' });
-              if (error) {
-                showToast('Gagal import ke Supabase: ' + error.message, 'error');
-                return;
-              }
-              for (const item of batch) {
-                await ensureBittoqohWalletRow(item.nis, item.hp);
-              }
+          if (nisGanda.length) { showToast('Impor dibatalkan. NIS ganda di file: ' + nisGanda.slice(0, 5).join(', ') + '.', 'error'); return; }
+          if (!importedList.length) { showToast(arsip ? 'Semua baris milik santri arsip, tidak ada yang diimpor.' : 'Tidak ada data santri di file ini.', 'error'); return; }
+          const ringkas = [`${baru} santri baru ditambahkan`, `${diperbarui} santri lama diperbarui`];
+          if (arsip) ringkas.push(`${arsip} santri arsip dilewati`);
+          if (angkaPanjang) ringkas.push(`PERHATIAN: ${angkaPanjang} NIK/KK berformat angka, digit terakhirnya bisa salah. Ubah kolomnya menjadi format Teks di Excel.`);
+          if (!window.confirm('Impor data santri:\n• ' + ringkas.join('\n• ') + '\n\nLanjutkan?')) return;
+
+          let tersimpan = 0;
+          for (let i = 0; i < importedList.length; i += BATCH_SIZE) {
+            const batch = importedList.slice(i, i + BATCH_SIZE).map(mapRecordToSupabaseRow);
+            const { error } = await supabaseClient.from('santri').upsert(batch, { onConflict: 'id' });
+            if (error) {
+              await loadRecords(true);
+              renderTable();
+              showToast(`Impor berhenti setelah ${tersimpan} dari ${importedList.length} santri: ${error.message}. Impor ulang file yang sama aman dilakukan.`, 'error');
+              return;
             }
-            await loadRecords(true);
-          } else {
-            state.records = [...importedList, ...state.records];
-            saveRecords();
+            tersimpan += batch.length;
           }
+          await loadRecords(true);
 
           closeModal('modalImportChoice');
           renderTable();
-          showToast(`${addedCount} baris data berhasil diimpor ke Supabase.`);
+          showToast(`${baru} santri baru, ${diperbarui} diperbarui${arsip ? `, ${arsip} arsip dilewati` : ''}.`);
         } catch (err) {
           showToast('Gagal membaca file Excel.', 'error');
         }
@@ -4162,7 +4242,7 @@
       refreshGlobalNisDatalist();
       document.getElementById('suratNisInput').value = '';
       document.getElementById('suratSantriInfoBox').innerHTML = 'Masukkan NIS santri di atas untuk memunculkan data otomatis.';
-      document.getElementById('suratTanggal').value = new Date().toISOString().slice(0, 10);
+      document.getElementById('suratTanggal').value = tanggalHariIni();
       document.getElementById('suratTanggalKembali').value = '';
       document.getElementById('suratNomor').value = `SRT/AL-INAROH/${new Date().getFullYear()}/${String(Math.floor(Math.random() * 900) + 100)}`;
       document.getElementById('suratAlasan').value = '';
@@ -4196,6 +4276,9 @@
       const alasan = document.getElementById('suratAlasan').value.trim();
       const penandatangan = document.getElementById('suratPenandatangan').value.trim();
       const rec = { ...state.records[idx] };
+      if (!isSantriAktif(rec)) { showToast(`${rec.nama} sudah tidak aktif. Aktifkan kembali dulu sebelum membuat surat.`, 'error'); return; }
+      let riwayatBaru = null;
+      const izinLama = [];
 
       let headingSurat = 'SURAT IZIN PULANG SANTRI';
       let bodyParagraph = '';
@@ -4204,8 +4287,7 @@
         state.history.forEach(h => {
           const sameSantri = (h.santriId && h.santriId === rec.id) || (h.nis && rec.nis && String(h.nis) === String(rec.nis));
           if (sameSantri && h.kategori === 'Izin Pulang' && !h.sudahKembali) {
-            h.sudahKembali = true;
-            syncHistoryToSupabase(h);
+            izinLama.push(h);
           }
         });
 
@@ -4218,7 +4300,7 @@
         rec.alasanUpdateStatus = `${alasan} (Lama izin: ${lamaIzinText})`;
         rec.ketUpdateKamar = `${headingSurat} (${nomorSurat}) — ${lamaIzinText}`;
         bodyParagraph = `Diberikan izin pulang kepada santri tersebut terhitung mulai <strong>${tanggalSurat}</strong> sampai <strong>${tanggalKembali || 'ketentuan pondok'}</strong> (${lamaIzinText}) dengan alasan: <em>"${escapeHtml(alasan)}"</em>.`;
-        pushHistoryEntry({
+        riwayatBaru = ({
           santriId: rec.id,
           nis: rec.nis || '-',
           nama: rec.nama || '-',
@@ -4239,11 +4321,11 @@
         rec.alasanUpdateStatus = alasan;
         rec.ketUpdateKamar = `${headingSurat} (${nomorSurat})`;
         bodyParagraph = `Terhitung sejak <strong>${tanggalSurat}</strong> santri dinyatakan <strong>DIBERHENTIKAN</strong> dari <strong>معهد الإنارة الإسلامي للبنات</strong> dengan alasan: <em>"${escapeHtml(alasan)}"</em>.`;
-        pushHistoryEntry({ santriId: rec.id, nis: rec.nis || '-', nama: rec.nama || '-', kelas: rec.kelas || '-', kamar: rec.kamar || '-', kategori: 'Diberhentikan', statusBaru: 'Diberhentikan', keterangan: `${alasan} — No: ${nomorSurat}`, canReturnOneClick: false });
+        riwayatBaru = ({ santriId: rec.id, nis: rec.nis || '-', nama: rec.nama || '-', kelas: rec.kelas || '-', kamar: rec.kamar || '-', kategori: 'Diberhentikan', statusBaru: 'Diberhentikan', keterangan: `${alasan} — No: ${nomorSurat}`, canReturnOneClick: false });
       } else {
         headingSurat = 'SURAT PENGAJUAN BERHENTI SANTRI';
         bodyParagraph = `Pengajuan berhenti santri tertanggal <strong>${tanggalSurat}</strong> dengan alasan: <em>"${escapeHtml(alasan)}"</em>.`;
-        pushHistoryEntry({ santriId: rec.id, nis: rec.nis || '-', nama: rec.nama || '-', kelas: rec.kelas || '-', kamar: rec.kamar || '-', kategori: 'Pengajuan Berhenti', statusBaru: 'Pengajuan Berhenti', keterangan: `Pengajuan berhenti: ${alasan} — No: ${nomorSurat}`, canReturnOneClick: false });
+        riwayatBaru = ({ santriId: rec.id, nis: rec.nis || '-', nama: rec.nama || '-', kelas: rec.kelas || '-', kamar: rec.kamar || '-', kategori: 'Pengajuan Berhenti', statusBaru: 'Pengajuan Berhenti', keterangan: `Pengajuan berhenti: ${alasan} — No: ${nomorSurat}`, canReturnOneClick: false });
       }
 
       const syncRes = await syncSantriUpdateByIdToSupabase(rec);
@@ -4251,6 +4333,15 @@
         showToast('Gagal menyimpan perubahan surat ke Supabase: ' + syncRes.message, 'error');
         return;
       }
+
+      // Riwayat dicatat setelah status santri benar-benar tersimpan.
+      let riwayatError = '';
+      for (const h of izinLama) {
+        const r = await syncHistoryToSupabase({ ...h, sudahKembali: true });
+        if (r.ok) h.sudahKembali = true; else riwayatError = r.message;
+      }
+      const riwayatRes = await pushHistoryEntry(riwayatBaru);
+      if (!riwayatRes.ok) riwayatError = riwayatRes.message;
 
       state.records[idx] = mapSupabaseRowToRecord(syncRes.row || mapRecordToSupabaseRow(rec));
       saveRecords();
@@ -4285,7 +4376,8 @@
       window.print();
       area.classList.add('hidden');
       area.innerHTML = '';
-      showToast('Surat diproses & tersimpan ke Supabase.');
+      if (riwayatError) showToast('Status santri tersimpan, tetapi riwayat surat gagal dicatat: ' + riwayatError, 'error');
+      else showToast('Surat diproses & tersimpan ke Supabase.');
     }
 
     function openRiwayatModal() {
@@ -4400,9 +4492,6 @@
       const hIdx = state.history.findIndex(x => x.id === historyId);
       if (hIdx === -1) return;
       const h = state.history[hIdx];
-      h.canReturnOneClick = false;
-      h.sudahKembali = true;
-      await syncHistoryToSupabase(h);
 
       let recIdx = state.records.findIndex(r => r.id === h.santriId);
       if (recIdx === -1 && h.nis) recIdx = state.records.findIndex(r => String(r.nis) === String(h.nis));
@@ -4423,7 +4512,9 @@
         }
         state.records[recIdx] = mapSupabaseRowToRecord(syncRes.row || mapRecordToSupabaseRow(rec));
       }
-      pushHistoryEntry({ santriId: h.santriId, nis: h.nis || '-', nama: h.nama || '-', kelas: h.kelas || '-', kamar: h.kamar || '-', kategori: 'Kembali ke Pondok', statusBaru: restoredStatus, keterangan: 'Sudah kembali ke pondok (dikonfirmasi 1 klik)', canReturnOneClick: false });
+      const tandaiRes = await syncHistoryToSupabase({ ...h, canReturnOneClick: false, sudahKembali: true });
+      if (tandaiRes.ok) { h.canReturnOneClick = false; h.sudahKembali = true; }
+      const kembaliRes = await pushHistoryEntry({ santriId: h.santriId, nis: h.nis || '-', nama: h.nama || '-', kelas: h.kelas || '-', kamar: h.kamar || '-', kategori: 'Kembali ke Pondok', statusBaru: restoredStatus, keterangan: 'Sudah kembali ke pondok (dikonfirmasi 1 klik)', canReturnOneClick: false });
       saveRecords();
       renderTable();
 
@@ -4434,8 +4525,21 @@
       } else {
         renderRiwayatList();
       }
-      showToast(`Status "${h.nama}" dikembalikan menjadi ${restoredStatus}.`);
+      if (tandaiRes.ok && kembaliRes.ok) showToast(`Status "${h.nama}" dikembalikan menjadi ${restoredStatus}.`);
+      else showToast('Status santri sudah diperbarui, tetapi riwayatnya gagal dicatat: ' + (tandaiRes.message || kembaliRes.message), 'error');
     }
+
+    /* Satu proses simpan berjalan pada satu waktu; klik kedua diabaikan. */
+    const prosesBerjalan = new Set();
+    ['saveNewSantri', 'saveEditedSantri', 'submitTagihanBaru', 'submitInformasiBaru', 'submitSakitCatatanBaru',
+      'saveMapelKelasToSupabase', 'submitRaportBaru', 'processAndPrintSurat', 'markSantriReturned'].forEach(nama => {
+      const asli = window[nama];
+      window[nama] = async function (...args) {
+        if (prosesBerjalan.has(nama)) { args[0]?.preventDefault?.(); return; }
+        prosesBerjalan.add(nama);
+        try { return await asli.apply(this, args); } finally { prosesBerjalan.delete(nama); }
+      };
+    });
 
     (async function initApp() {
       updateClockBadge();
