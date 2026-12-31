@@ -201,9 +201,9 @@
         #loginSheetOverlay.is-open { opacity:1; visibility:visible; pointer-events:auto; }
         #loginSheetOverlay > .flex-1 { flex:1 1 auto; min-height:0; }
         #loginSheetCard {
-            width:100%; max-height:min(88dvh,680px); overflow-y:auto; overflow-x:hidden;
-            overscroll-behavior:contain; -webkit-overflow-scrolling:touch;
-            padding:14px 22px calc(24px + env(safe-area-inset-bottom,0px));
+            width:100%; max-height:min(96dvh,820px); min-height:min(76dvh,720px);
+            overflow-y:auto; overflow-x:hidden; overscroll-behavior:contain; -webkit-overflow-scrolling:touch;
+            padding:14px 22px calc(30px + env(safe-area-inset-bottom,0px));
             border-radius:24px 24px 0 0; background:linear-gradient(180deg,rgba(255,255,255,.94) 0%,#FFFFFF 24%);
             box-shadow:0 -12px 34px rgba(0,107,59,.14);
             transform:translate3d(0,105%,0); transition:transform .52s cubic-bezier(.22,1,.36,1); will-change:transform;
@@ -219,7 +219,7 @@
             #loginPage > .w-full.sm\\:max-w-\\[430px\\] > .relative.z-10.bg-white {
                 padding-top:16px; padding-bottom:calc(16px + env(safe-area-inset-bottom,0px));
             }
-            #loginSheetCard { max-height:92dvh; padding-top:10px; }
+            #loginSheetCard { max-height:96dvh; min-height:82dvh; padding-top:10px; }
             #loginSheetCard input:not([type=checkbox]) { min-height:46px; }
         }
         
@@ -694,7 +694,8 @@
             document.getElementById('sheetTitle').textContent = 'Login Admin';
             document.getElementById('sheetSubtitle').textContent = 'Masukkan kredensial akun pengurus Anda';
             document.getElementById('usernameLabel').textContent = 'Username / Email';
-            document.getElementById('loginUsername').placeholder = 'admin';
+            document.getElementById('loginUsername').placeholder = 'admin@gmail.com';
+            document.getElementById('loginUsername').value = 'admin@gmail.com';
             document.getElementById('usernameIcon').className = 'fa-regular fa-user';
             hideErrorAlert();
             overlay.classList.remove('is-open');
@@ -803,7 +804,7 @@
                     
                     showInfoToast(`Berhasil masuk sebagai ${isValidAdmin ? 'Admin' : 'Wali Santri'}.`);
                 } else {
-                    showErrorAlert('Username/NIS atau kata sandi tidak sesuai. Gunakan akun demo yang tertera.');
+                    showErrorAlert('Email atau kata sandi tidak sesuai. Gunakan email admin@gmail.com dan kata sandi akun admin yang terdaftar di Supabase.');
                 }
             }, 900);
         }
