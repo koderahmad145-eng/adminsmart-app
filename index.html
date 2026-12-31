@@ -10,6 +10,7 @@
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
     <!-- Google Fonts: Plus Jakarta Sans & Inter -->
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700;800&display=swap" rel="stylesheet">
     
     <script>
         tailwind.config = {
@@ -138,6 +139,150 @@
         .bg-mint-gradient {
             background: linear-gradient(145deg, #059669 0%, #10b981 55%, #34d399 100%);
         }
+    
+        /* ===== LOGIN ADMINSMART — VISUAL SYSTEM INAROHSMART ===== */
+        :root {
+            --is-green: #00894C;
+            --is-green-dark: #006B3B;
+            --is-green-bright: #00A859;
+            --is-mint: #C2E2CF;
+            --is-bg: #F5F6F8;
+            --is-ink: #1E293B;
+            --is-muted: #64748B;
+            --is-ease: cubic-bezier(.22, 1, .36, 1);
+            --is-sheet-ease: cubic-bezier(.32, .72, 0, 1);
+        }
+        html, body { min-height:100%; }
+        body { font-family:'Plus Jakarta Sans',system-ui,sans-serif; background:#E2E8F0; color:var(--is-ink); }
+        #splashScreen {
+            left:50%; width:100%; max-width:460px; transform:translateX(-50%);
+            background:#FFFFFF; color:#0A5A30; overflow:hidden;
+        }
+        #splashScreen::before {
+            content:''; position:absolute; inset:0; opacity:.07; pointer-events:none;
+            background:linear-gradient(#045C2D 1px,transparent 1px) 0 0/42px 42px,
+                       linear-gradient(90deg,#045C2D 1px,transparent 1px) 0 0/42px 42px;
+        }
+        #splashScreen .relative.w-24 {
+            background:linear-gradient(145deg,#00A859 0%,#00894C 65%,#006B3B 100%);
+            border:1px solid rgba(0,137,76,.12); box-shadow:0 12px 28px rgba(0,107,59,.18);
+        }
+        #splashScreen h1 { color:#006B3B; text-shadow:none; }
+        #splashScreen p { color:#5E8F78; }
+        #splashScreen .absolute.bottom-8 { color:#64748B; }
+        #splashScreen .bg-white\/80 { background:#A8CCB7; }
+        #loginPage {
+            min-height:100vh; min-height:100dvh; width:100%; padding:0!important;
+            justify-content:center; align-items:stretch; background:#E2E8F0;
+        }
+        #loginPage > .w-full.sm\\:max-w-\\[430px\\] {
+            width:100%; max-width:460px; min-height:100vh; min-height:100dvh;
+            max-height:none; border:0; border-radius:0; box-shadow:none;
+            background:
+              radial-gradient(ellipse 62% 34% at 50% 38%,rgba(3,135,70,.30),rgba(3,135,70,0) 76%),
+              linear-gradient(200deg,#31A356 0%,#73D381 18%,#8FE7A4 36%,#C7F5D3 65%,#C7F5D3 100%);
+        }
+        #loginPage > .w-full.sm\\:max-w-\\[430px\\]::before {
+            content:''; position:absolute; inset:0; pointer-events:none;
+            background:
+              linear-gradient(180deg,rgba(255,255,255,.72) 0%,rgba(255,255,255,.24) 11%,transparent 24%),
+              radial-gradient(circle at 50% 44%,rgba(255,255,255,.16),transparent 68%),
+              linear-gradient(180deg,transparent 76%,rgba(255,255,255,.55) 92%,rgba(255,255,255,.92) 100%);
+        }
+        #loginPage > .w-full.sm\\:max-w-\\[430px\\] > .absolute.top-0 { opacity:.10; }
+        #loginPage > .w-full.sm\\:max-w-\\[430px\\] > .relative.z-10:first-of-type {
+            padding-top:calc(28px + env(safe-area-inset-top,0px)); padding-bottom:22px;
+            color:#075C35;
+        }
+        #loginPage .relative.z-10:first-of-type .rounded-\\[24px\\] {
+            background:linear-gradient(145deg,rgba(0,137,76,.92),rgba(0,107,59,.96));
+            border:1px solid rgba(255,255,255,.55);
+            box-shadow:0 12px 26px rgba(0,75,40,.20);
+        }
+        #loginPage .relative.z-10:first-of-type .bg-white\\/15 {
+            background:rgba(255,255,255,.48); border:1px solid rgba(0,107,59,.10);
+            color:#075C35;
+        }
+        #loginPage .relative.z-10:first-of-type h1 { color:#075C35; text-shadow:none; }
+        #loginPage .relative.z-10:first-of-type p { color:#276B4B; }
+        #loginPage .relative.z-10:first-of-type .text-mint-200 { color:#00894C; }
+        #loginPage .relative.z-10.bg-white {
+            background:linear-gradient(180deg,rgba(255,255,255,.90) 0%,#FFFFFF 28%);
+            backdrop-filter:blur(8px); -webkit-backdrop-filter:blur(8px);
+            border-radius:24px 24px 0 0; padding:20px 22px calc(26px + env(safe-area-inset-bottom,0px));
+            box-shadow:0 -10px 28px rgba(0,107,59,.09);
+        }
+        #loginPage .relative.z-10.bg-white h2 { color:#1E293B; }
+        #loginPage .relative.z-10.bg-white p { color:#64748B; }
+        #loginPage .relative.z-10.bg-white button[onclick^="openLoginSheet"] {
+            border-radius:16px; background:linear-gradient(160deg,#FFFFFF 55%,#DDF7E6);
+            border:1px solid rgba(0,137,76,.14); box-shadow:0 3px 10px rgba(0,110,60,.10);
+            transition:transform .24s var(--is-ease),box-shadow .25s var(--is-ease),background .25s var(--is-ease);
+        }
+        #loginPage .relative.z-10.bg-white button[onclick^="openLoginSheet"]:active { transform:scale(.975); }
+        #loginPage .relative.z-10.bg-white button[onclick^="openLoginSheet"] > div:first-child > div:first-child {
+            background:linear-gradient(145deg,#22C55E 0%,#00894C 100%); box-shadow:0 5px 14px rgba(0,107,59,.18);
+        }
+        #loginPage .relative.z-10.bg-white button[onclick^="openLoginSheet"] .text-mint-600,
+        #loginPage .relative.z-10.bg-white button[onclick^="openLoginSheet"] .text-gray-400 { color:#00894C; }
+        #loginPage .relative.z-10.bg-white button[onclick^="openLoginSheet"] .bg-mint-50\\/80,
+        #loginPage .relative.z-10.bg-white button[onclick^="openLoginSheet"] .bg-gray-50 { background:transparent; }
+        #loginPage .relative.z-10.bg-white .border-t { border-color:#E8F1EB; }
+        #loginPage .relative.z-10.bg-white .text-mint-600 { color:#00894C; }
+        #loginSheetOverlay {
+            position:absolute; inset:0; z-index:40; background:rgba(15,23,42,.45);
+            backdrop-filter:blur(5px); -webkit-backdrop-filter:blur(5px);
+            opacity:0; transition:opacity .32s var(--is-ease); pointer-events:none;
+        }
+        #loginSheetOverlay:not(.hidden) { opacity:1; pointer-events:auto; }
+        #loginSheetCard {
+            border-radius:24px 24px 0 0; padding:14px 22px calc(26px + env(safe-area-inset-bottom,0px));
+            box-shadow:0 -10px 28px rgba(0,107,59,.10);
+            transform:translate3d(0,100%,0); animation:none;
+            transition:transform .45s var(--is-sheet-ease); will-change:transform;
+        }
+        #loginSheetOverlay:not(.hidden) #loginSheetCard { transform:translate3d(0,0,0); }
+        #loginSheetCard h3 { color:#1E293B; letter-spacing:-.02em; }
+        #loginSheetCard .bg-gray-100\\/90 { background:#F1F5F9; }
+        #loginSheetCard .tab-pill { transition:color .25s var(--is-ease),background-color .25s var(--is-ease),transform .24s var(--is-ease); }
+        #loginSheetCard #tabAdmin.bg-white,#loginSheetCard #tabWali.bg-white {
+            color:#00894C; box-shadow:0 2px 8px rgba(15,23,42,.07);
+        }
+        #loginSheetCard input:not([type=checkbox]) {
+            min-height:50px; border-radius:14px; background:#F8FAFC; border-color:#E2E8F0;
+            color:#1E293B; transition:border-color .25s var(--is-ease),box-shadow .25s var(--is-ease),background .25s var(--is-ease);
+        }
+        #loginSheetCard input:not([type=checkbox]):focus {
+            background:#FFFFFF; border-color:#00894C; box-shadow:0 0 0 4px rgba(0,137,76,.12);
+        }
+        #loginSheetCard label { color:#475569; }
+        #loginSheetCard .text-mint-600,#loginSheetCard .text-mint-700 { color:#00894C; }
+        #loginSheetCard #loginSubmitBtn {
+            background:linear-gradient(160deg,#00A859 0%,#00894C 65%,#006B3B 100%);
+            border-radius:14px; min-height:52px; box-shadow:0 8px 18px rgba(0,107,59,.20);
+            transition:transform .24s var(--is-ease),filter .22s var(--is-ease),box-shadow .22s var(--is-ease);
+        }
+        #loginSheetCard #loginSubmitBtn:active { transform:scale(.98); filter:brightness(.96); }
+        #customToast {
+            top:calc(16px + env(safe-area-inset-top,0px)); max-width:min(90vw,420px);
+            border:1px solid rgba(255,255,255,.10); box-shadow:0 12px 30px rgba(15,23,42,.18);
+            animation-duration:.32s; animation-timing-function:var(--is-ease);
+        }
+        @media (min-width:461px) {
+            #loginPage { padding:0!important; }
+            #loginPage > .w-full.sm\\:max-w-\\[430px\\] {
+                min-height:100dvh; border-radius:0; border:0; box-shadow:0 0 36px rgba(15,23,42,.10);
+            }
+            #splashScreen { box-shadow:0 0 36px rgba(15,23,42,.10); }
+        }
+        @media (max-height:700px) {
+            #loginPage > .w-full.sm\\:max-w-\\[430px\\] > .relative.z-10:first-of-type {
+                padding-top:calc(18px + env(safe-area-inset-top,0px)); padding-bottom:12px;
+            }
+            #loginPage .relative.z-10.bg-white { padding-top:14px; padding-bottom:calc(16px + env(safe-area-inset-bottom,0px)); }
+            #loginPage .relative.z-10.bg-white .mb-6 { margin-bottom:14px; }
+        }
+
     </style>
 </head>
 <body class="min-h-screen flex flex-col">
