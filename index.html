@@ -364,6 +364,65 @@
         }
         #loginSheetCard #loginSubmitBtn:active { transform:scale(.98); filter:brightness(.96); }
 
+        /* Bottom sheet: hanya panel yang bergerak dan scroll; halaman login tetap terkunci. */
+        #loginPage, #loginPage > .w-full.sm\\:max-w-\\[430px\\] {
+            position:relative;
+            height:100dvh !important;
+            min-height:0 !important;
+            max-height:100dvh !important;
+            overflow:hidden !important;
+            overscroll-behavior:none !important;
+            touch-action:pan-x pan-y;
+        }
+        #loginSheetOverlay {
+            position:absolute !important;
+            inset:0 !important;
+            overflow:hidden !important;
+            overscroll-behavior:none !important;
+            touch-action:none;
+        }
+        #loginSheetOverlay > .flex-1 { flex:1 1 auto; min-height:0; touch-action:none; }
+        #loginSheetCard {
+            flex:0 0 auto;
+            width:100%;
+            min-height:0 !important;
+            max-height:calc(100dvh - env(safe-area-inset-top,0px) - 10px) !important;
+            overflow-y:auto !important;
+            overflow-x:hidden !important;
+            overscroll-behavior:contain !important;
+            -webkit-overflow-scrolling:touch;
+            touch-action:pan-y;
+            padding:10px 22px calc(12px + env(safe-area-inset-bottom,0px)) !important;
+            gap:0;
+        }
+        #loginSheetCard form { gap:10px !important; }
+        #loginSheetCard form > div { margin-bottom:0 !important; }
+        #loginSheetCard input:not([type=checkbox]) { min-height:46px; }
+        #loginSheetCard #loginSubmitBtn { min-height:50px; margin-top:0 !important; flex-shrink:0; }
+        #loginSheetCard .mb-6 { margin-bottom:10px !important; }
+        #loginSheetCard .mb-5 { margin-bottom:8px !important; }
+        #loginSheetCard .mb-4 { margin-bottom:8px !important; }
+        @media (max-height:700px) {
+            #loginSheetCard { padding-top:8px !important; padding-bottom:calc(8px + env(safe-area-inset-bottom,0px)) !important; }
+            #loginSheetCard form { gap:7px !important; }
+            #loginSheetCard input:not([type=checkbox]) { min-height:42px; }
+            #loginSheetCard #loginSubmitBtn { min-height:46px; }
+        }
+
+        /* Transisi masuk dashboard yang halus, mengikuti pola slide-up. */
+        @keyframes adminDashboardEnter {
+            from { opacity:0; transform:translate3d(0,28px,0); filter:blur(3px); }
+            to { opacity:1; transform:translate3d(0,0,0); filter:blur(0); }
+        }
+        #mainApp.admin-dashboard-enter {
+            animation:adminDashboardEnter .68s cubic-bezier(.22,1,.36,1) both;
+            will-change:opacity,transform,filter;
+        }
+        @media (prefers-reduced-motion:reduce) {
+            #mainApp.admin-dashboard-enter { animation:none; }
+            #loginSheetCard { transition-duration:.01ms !important; }
+        }
+
         /* Penyesuaian ruang popup agar seluruh form dan tombol terlihat tanpa tenggelam. */
         #loginSheetCard {
             max-height:calc(100dvh - env(safe-area-inset-top,0px) - 12px);
@@ -885,7 +944,12 @@
             }
             closeLoginSheet();
             document.getElementById('loginPage').classList.add('hidden');
-            document.getElementById('mainApp').classList.remove('hidden');
+            const dashboard = document.getElementById('mainApp');
+            dashboard.classList.remove('hidden');
+            dashboard.classList.remove('admin-dashboard-enter');
+            void dashboard.offsetWidth;
+            dashboard.classList.add('admin-dashboard-enter');
+            window.setTimeout(() => dashboard.classList.remove('admin-dashboard-enter'), 760);
             document.getElementById('activeRoleBadge').textContent = 'Panel Admin';
             document.getElementById('dashboardWelcome').textContent = "Assalamu'alaikum, Admin!";
             document.getElementById('loginPassword').value = '';
