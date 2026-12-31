@@ -4492,6 +4492,7 @@
       const hIdx = state.history.findIndex(x => x.id === historyId);
       if (hIdx === -1) return;
       const h = state.history[hIdx];
+      if (h.sudahKembali) { showToast(`${h.nama} sudah tercatat kembali.`, 'info'); return; }
 
       let recIdx = state.records.findIndex(r => r.id === h.santriId);
       if (recIdx === -1 && h.nis) recIdx = state.records.findIndex(r => String(r.nis) === String(h.nis));
