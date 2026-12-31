@@ -179,6 +179,50 @@
             body, #loginPage, #mainApp { background:#FFFFFF; }
         }
 
+        /* ===== ADMIN LOGIN ONLY + BOTTOM SHEET MOTION ===== */
+        #loginPage > .w-full.sm\\:max-w-\\[430px\\] {
+            justify-content:flex-end !important;
+            background:linear-gradient(200deg,#31A356 0%,#73D381 18%,#8FE7A4 36%,#C7F5D3 65%,#C7F5D3 100%);
+        }
+        #loginPage > .w-full.sm\\:max-w-\\[430px\\] > .relative.z-10.px-6.pt-12 {
+            flex:1 1 auto; min-height:0; justify-content:center;
+            padding-top:calc(24px + env(safe-area-inset-top,0px)); padding-bottom:18px;
+        }
+        #loginPage > .w-full.sm\\:max-w-\\[430px\\] > .relative.z-10.bg-white {
+            flex:0 0 auto; width:100%; margin-top:auto;
+            padding-top:22px; padding-bottom:calc(22px + env(safe-area-inset-bottom,0px));
+        }
+        #loginSheetOverlay {
+            position:absolute; inset:0; z-index:40; display:flex; flex-direction:column; justify-content:flex-end;
+            background:rgba(15,23,42,.46); backdrop-filter:blur(5px); -webkit-backdrop-filter:blur(5px);
+            opacity:0; visibility:hidden; pointer-events:none;
+            transition:opacity .34s cubic-bezier(.22,1,.36,1),visibility .34s;
+        }
+        #loginSheetOverlay.is-open { opacity:1; visibility:visible; pointer-events:auto; }
+        #loginSheetOverlay > .flex-1 { flex:1 1 auto; min-height:0; }
+        #loginSheetCard {
+            width:100%; max-height:min(88dvh,680px); overflow-y:auto; overflow-x:hidden;
+            overscroll-behavior:contain; -webkit-overflow-scrolling:touch;
+            padding:14px 22px calc(24px + env(safe-area-inset-bottom,0px));
+            border-radius:24px 24px 0 0; background:linear-gradient(180deg,rgba(255,255,255,.94) 0%,#FFFFFF 24%);
+            box-shadow:0 -12px 34px rgba(0,107,59,.14);
+            transform:translate3d(0,105%,0); transition:transform .52s cubic-bezier(.22,1,.36,1); will-change:transform;
+        }
+        #loginSheetOverlay.is-open #loginSheetCard { transform:translate3d(0,0,0); }
+        #loginSheetCard form { display:flex; flex-direction:column; gap:15px; }
+        #loginSheetCard #loginErrorAlert { flex:0 0 auto; }
+        #loginSheetCard #loginSubmitBtn { margin-top:4px; }
+        @media (max-height:700px) {
+            #loginPage > .w-full.sm\\:max-w-\\[430px\\] > .relative.z-10.px-6.pt-12 {
+                padding-top:calc(14px + env(safe-area-inset-top,0px)); padding-bottom:12px;
+            }
+            #loginPage > .w-full.sm\\:max-w-\\[430px\\] > .relative.z-10.bg-white {
+                padding-top:16px; padding-bottom:calc(16px + env(safe-area-inset-bottom,0px));
+            }
+            #loginSheetCard { max-height:92dvh; padding-top:10px; }
+            #loginSheetCard input:not([type=checkbox]) { min-height:46px; }
+        }
+        
         /* ===== LOGIN ADMINSMART — VISUAL SYSTEM INAROHSMART ===== */
         :root {
             --is-green: #00894C;
@@ -408,53 +452,30 @@
                 </div>
             </div>
 
-            <!-- Landing Action Card / Trigger Bottom Sheet -->
-            <div class="relative z-10 bg-white rounded-t-[34px] px-6 pt-7 pb-8 shadow-sheet mt-auto">
-                <!-- Handle bar indicator -->
+            <!-- Admin-only landing card -->
+            <div class="relative z-10 bg-white rounded-t-[30px] px-6 pt-6 pb-7 shadow-sheet mt-auto">
                 <div class="w-12 h-1.5 bg-gray-200 rounded-full mx-auto mb-5"></div>
-
-                <div class="text-center mb-6">
-                    <h2 class="text-lg font-bold text-gray-800">Selamat Datang Kembali</h2>
-                    <p class="text-xs text-gray-500 mt-1">Pilih jenis akun untuk masuk ke sistem</p>
+                <div class="text-center mb-5">
+                    <h2 class="text-lg font-bold text-gray-800">Selamat Datang</h2>
+                    <p class="text-xs text-gray-500 mt-1">Portal administrasi Pondok Pesantren Al-Inaroh Banat</p>
                 </div>
-
-                <!-- Pilihan Akses (Membuka Bottom Sheet Login) -->
-                <div class="space-y-3">
-                    <button onclick="openLoginSheet('admin')" class="w-full group flex items-center justify-between p-4 rounded-2xl bg-mint-50/80 hover:bg-mint-100/70 border border-mint-200/70 transition-all active:scale-[0.98] text-left">
-                        <div class="flex items-center gap-3.5">
-                            <div class="w-12 h-12 rounded-2xl bg-mint-600 text-white flex items-center justify-center shadow-soft group-hover:scale-105 transition-transform">
-                                <i class="fa-solid fa-user-shield text-lg"></i>
-                            </div>
-                            <div>
-                                <div class="font-bold text-gray-800 text-sm">Masuk sebagai Admin</div>
-                                <div class="text-xs text-gray-500 mt-0.5">Pengurus & Tata Usaha Pondok</div>
-                            </div>
+                <button type="button" onclick="openLoginSheet('admin')" class="w-full group flex items-center justify-between p-4 rounded-2xl bg-mint-50/80 hover:bg-mint-100/70 border border-mint-200/70 transition-all active:scale-[0.98] text-left">
+                    <div class="flex items-center gap-3.5">
+                        <div class="w-12 h-12 rounded-2xl bg-mint-600 text-white flex items-center justify-center shadow-soft">
+                            <i class="fa-solid fa-user-shield text-lg"></i>
                         </div>
-                        <div class="w-8 h-8 rounded-full bg-white flex items-center justify-center text-mint-600 shadow-sm group-hover:translate-x-1 transition-transform">
-                            <i class="fa-solid fa-chevron-right text-xs"></i>
+                        <div>
+                            <div class="font-bold text-gray-800 text-sm">Login Admin</div>
+                            <div class="text-xs text-gray-500 mt-0.5">Masuk ke panel administrasi</div>
                         </div>
-                    </button>
-
-                    <button onclick="openLoginSheet('wali')" class="w-full group flex items-center justify-between p-4 rounded-2xl bg-gray-50 hover:bg-mint-50/50 border border-gray-200/80 hover:border-mint-200 transition-all active:scale-[0.98] text-left">
-                        <div class="flex items-center gap-3.5">
-                            <div class="w-12 h-12 rounded-2xl bg-emerald-100 text-emerald-700 flex items-center justify-center group-hover:scale-105 transition-transform">
-                                <i class="fa-solid fa-users text-lg"></i>
-                            </div>
-                            <div>
-                                <div class="font-bold text-gray-800 text-sm">Masuk sebagai Wali Santri</div>
-                                <div class="text-xs text-gray-500 mt-0.5">Pantau tagihan, raport & informasi</div>
-                            </div>
-                        </div>
-                        <div class="w-8 h-8 rounded-full bg-white flex items-center justify-center text-gray-400 group-hover:text-mint-600 shadow-sm group-hover:translate-x-1 transition-transform">
-                            <i class="fa-solid fa-chevron-right text-xs"></i>
-                        </div>
-                    </button>
-                </div>
-
-                <!-- Footer Notice -->
-                <div class="mt-6 pt-5 border-t border-gray-100 text-center">
+                    </div>
+                    <div class="w-8 h-8 rounded-full bg-white flex items-center justify-center text-mint-600 shadow-sm">
+                        <i class="fa-solid fa-chevron-right text-xs"></i>
+                    </div>
+                </button>
+                <div class="mt-5 pt-4 border-t border-gray-100 text-center">
                     <p class="text-[11px] text-gray-400 leading-relaxed">
-                        Butuh bantuan akses akun? Hubungi <button onclick="showInfoToast('Silakan hubungi Bagian Administrasi Pondok di nomor WhatsApp resmi.')" class="text-mint-600 font-semibold hover:underline">Operator Pondok</button>
+                        Butuh bantuan akses akun? Hubungi <button type="button" onclick="showInfoToast('Silakan hubungi Bagian Administrasi Pondok di nomor WhatsApp resmi.')" class="text-mint-600 font-semibold hover:underline">Operator Pondok</button>
                     </p>
                 </div>
             </div>
@@ -479,16 +500,6 @@
                         </div>
                         <button type="button" onclick="closeLoginSheet()" class="w-9 h-9 rounded-full bg-gray-100 hover:bg-gray-200 text-gray-500 flex items-center justify-center transition-colors active:scale-95" aria-label="Tutup">
                             <i class="fa-solid fa-xmark text-sm"></i>
-                        </button>
-                    </div>
-
-                    <!-- Tab Switcher (Admin vs Wali Santri) -->
-                    <div class="bg-gray-100/90 p-1 rounded-2xl flex items-center mb-5 relative">
-                        <button type="button" id="tabAdmin" onclick="switchLoginRole('admin')" class="flex-1 py-2.5 text-xs font-bold rounded-xl tab-pill bg-white text-mint-700 shadow-sm flex items-center justify-center gap-1.5">
-                            <i class="fa-solid fa-user-shield"></i> Admin
-                        </button>
-                        <button type="button" id="tabWali" onclick="switchLoginRole('wali')" class="flex-1 py-2.5 text-xs font-bold rounded-xl tab-pill text-gray-500 hover:text-gray-700 flex items-center justify-center gap-1.5">
-                            <i class="fa-solid fa-users"></i> Wali Santri
                         </button>
                     </div>
 
@@ -519,7 +530,7 @@
                         <div>
                             <div class="flex items-center justify-between mb-1.5 ml-1 mr-1">
                                 <label for="loginPassword" class="text-xs font-semibold text-gray-700">Kata Sandi</label>
-                                <button type="button" onclick="showInfoToast('Hubungi Admin Utama Pondok untuk reset kata sandi.')" class="text-[11px] font-semibold text-mint-600 hover:underline">Lupa sandi?</button>
+                                
                             </div>
                             <div class="relative group">
                                 <span class="absolute left-4 top-1/2 -translate-y-1/2 text-gray-400 group-focus-within:text-mint-600 transition-colors">
@@ -532,17 +543,6 @@
                                     <i id="eyeIcon" class="fa-regular fa-eye"></i>
                                 </button>
                             </div>
-                        </div>
-
-                        <!-- Remember Me & Demo Hint -->
-                        <div class="flex items-center justify-between pt-0.5">
-                            <label class="flex items-center gap-2 cursor-pointer select-none">
-                                <input type="checkbox" checked class="w-4 h-4 rounded accent-mint-600 border-gray-300">
-                                <span class="text-xs text-gray-600 font-medium">Ingat perangkat ini</span>
-                            </label>
-                            <span id="demoHint" class="text-[11px] text-mint-700 bg-mint-50 px-2.5 py-1 rounded-lg font-medium border border-mint-100">
-                                Demo: admin / 123456
-                            </span>
                         </div>
 
                         <!-- Submit Button -->
@@ -679,25 +679,22 @@
         });
 
         // 2. Buka Bottom Sheet Modal Login
-        function openLoginSheet(role = 'admin') {
+        function openLoginSheet() {
             const overlay = document.getElementById('loginSheetOverlay');
-            const card = document.getElementById('loginSheetCard');
-            
-            switchLoginRole(role);
+            switchLoginRole('admin');
             hideErrorAlert();
-
             overlay.classList.remove('hidden');
-            // Trigger ulang animasi slide-up
-            card.classList.remove('animate-slide-up');
-            void card.offsetWidth; 
-            card.classList.add('animate-slide-up');
+            requestAnimationFrame(() => overlay.classList.add('is-open'));
         }
 
-        // 3. Tutup Bottom Sheet Modal Login
+        // Tutup bottom sheet dengan gerakan kembali ke bawah.
         function closeLoginSheet() {
             const overlay = document.getElementById('loginSheetOverlay');
-            overlay.classList.add('hidden');
+            overlay.classList.remove('is-open');
             hideErrorAlert();
+            setTimeout(() => {
+                if (!overlay.classList.contains('is-open')) overlay.classList.add('hidden');
+            }, 540);
         }
 
         // 4. Beralih Tab antara Admin dan Wali Santri
@@ -789,8 +786,8 @@
 
             setTimeout(() => {
                 // Simulasi validasi sederhana
-                const isValidAdmin = (currentLoginRole === 'admin' && username === 'admin' && password === '123456');
-                const isValidWali = (currentLoginRole === 'wali' && username === 'wali' && password === '123456');
+                const isValidAdmin = (username === 'admin' && password === '123456');
+                const isValidWali = false;
 
                 // Reset Loading State
                 btn.disabled = false;
