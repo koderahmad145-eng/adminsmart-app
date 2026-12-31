@@ -463,6 +463,95 @@
         #loginSheetCard #loginBtnIcon { display:none !important; }
         #loginSheetCard #loginErrorAlert:not(.hidden) { display:flex !important; }
 
+        /* Samakan proporsi bottom-sheet dengan login InarohSmart pada layar ponsel. */
+        #loginSheetOverlay {
+            display:flex !important;
+            flex-direction:column !important;
+            justify-content:flex-end !important;
+            height:100% !important;
+            min-height:100% !important;
+        }
+        #loginSheetOverlay.hidden { display:none !important; }
+        #loginSheetCard {
+            height:61dvh !important;
+            min-height:61dvh !important;
+            max-height:61dvh !important;
+            flex:0 0 61dvh !important;
+            box-sizing:border-box !important;
+            overflow-y:auto !important;
+            padding:12px 22px calc(22px + env(safe-area-inset-bottom,0px)) !important;
+            border-radius:30px 30px 0 0 !important;
+            display:flex !important;
+            flex-direction:column !important;
+            justify-content:flex-start !important;
+        }
+        #loginSheetCard > .w-12.h-1\\.5 {
+            flex:0 0 5px !important;
+            margin:0 auto 18px !important;
+        }
+        #loginSheetCard form {
+            display:flex !important;
+            flex-direction:column !important;
+            gap:12px !important;
+            flex:0 0 auto !important;
+        }
+        #loginSheetCard form > div {
+            flex:0 0 auto !important;
+            margin:0 !important;
+        }
+        #loginSheetCard input:not([type=checkbox]) {
+            height:38px !important;
+            min-height:38px !important;
+            max-height:38px !important;
+            padding:0 14px 0 42px !important;
+            border-radius:16px !important;
+            font-size:16px !important;
+            line-height:38px !important;
+        }
+        #loginSheetCard #togglePasswordBtn {
+            top:50% !important;
+            transform:translateY(-50%) !important;
+        }
+        #loginSheetCard #loginSubmitBtn {
+            height:44px !important;
+            min-height:44px !important;
+            max-height:44px !important;
+            flex:0 0 44px !important;
+            margin:2px 0 0 !important;
+            padding:0 18px !important;
+            border-radius:16px !important;
+            font-size:16px !important;
+        }
+        #loginSheetCard #loginBtnText {
+            font-size:16px !important;
+            text-transform:uppercase !important;
+        }
+        #loginSheetCard #loginBtnIcon { display:none !important; }
+        @media (max-height:700px) {
+            #loginSheetCard {
+                height:61dvh !important;
+                min-height:61dvh !important;
+                max-height:61dvh !important;
+                flex-basis:61dvh !important;
+                padding-top:10px !important;
+                padding-bottom:calc(14px + env(safe-area-inset-bottom,0px)) !important;
+            }
+            #loginSheetCard > .w-12.h-1\\.5 { margin-bottom:12px !important; }
+            #loginSheetCard form { gap:9px !important; }
+            #loginSheetCard input:not([type=checkbox]) {
+                height:36px !important;
+                min-height:36px !important;
+                max-height:36px !important;
+                line-height:36px !important;
+            }
+            #loginSheetCard #loginSubmitBtn {
+                height:42px !important;
+                min-height:42px !important;
+                max-height:42px !important;
+                flex-basis:42px !important;
+            }
+        }
+
                 /* Transisi masuk dashboard yang halus, mengikuti pola slide-up. */
         @keyframes adminDashboardEnter {
             from { opacity:0; transform:translate3d(0,28px,0); filter:blur(3px); }
