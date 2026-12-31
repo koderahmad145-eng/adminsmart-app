@@ -274,8 +274,12 @@
         }
         #loginPage > .w-full.sm\\:max-w-\\[430px\\] > .absolute.top-0 { opacity:.10; }
         #loginPage > .w-full.sm\\:max-w-\\[430px\\] > .relative.z-10.px-6.pt-12 {
-            padding-top:calc(28px + env(safe-area-inset-top,0px)); padding-bottom:22px;
+            flex:1 1 auto; min-height:0; display:flex; justify-content:center; align-items:center;
+            padding-top:calc(18px + env(safe-area-inset-top,0px)); padding-bottom:18px;
             color:#075C35;
+        }
+        #loginPage > .w-full.sm\\:max-w-\\[430px\\] > .relative.z-10.px-6.pt-12 > * {
+            flex-shrink:0;
         }
         #loginPage .relative.z-10.px-6.pt-12 .rounded-\\[24px\\] {
             background:linear-gradient(145deg,rgba(0,137,76,.92),rgba(0,107,59,.96));
@@ -313,18 +317,22 @@
         #loginPage .relative.z-10.bg-white .border-t { border-color:#E8F1EB; }
         #loginPage .relative.z-10.bg-white .text-mint-600 { color:#00894C; }
         #loginSheetOverlay {
-            position:absolute; inset:0; z-index:40; background:rgba(15,23,42,.45);
-            backdrop-filter:blur(5px); -webkit-backdrop-filter:blur(5px);
-            opacity:0; transition:opacity .32s var(--is-ease); pointer-events:none;
+            position:absolute; inset:0; z-index:40; display:flex; flex-direction:column; justify-content:flex-end;
+            background:rgba(15,23,42,.45); backdrop-filter:blur(5px); -webkit-backdrop-filter:blur(5px);
+            opacity:0; visibility:hidden; pointer-events:none;
+            transition:opacity .34s var(--is-ease), visibility .34s;
         }
-        #loginSheetOverlay:not(.hidden) { opacity:1; pointer-events:auto; }
+        #loginSheetOverlay.is-open { opacity:1; visibility:visible; pointer-events:auto; }
+        #loginSheetOverlay > .flex-1 { flex:1 1 auto; min-height:0; }
         #loginSheetCard {
+            width:100%; max-height:min(88dvh,680px); overflow-y:auto; overflow-x:hidden;
+            overscroll-behavior:contain; -webkit-overflow-scrolling:touch;
             border-radius:24px 24px 0 0; padding:14px 22px calc(26px + env(safe-area-inset-bottom,0px));
             box-shadow:0 -10px 28px rgba(0,107,59,.10);
-            transform:translate3d(0,100%,0); animation:none;
-            transition:transform .45s var(--is-sheet-ease); will-change:transform;
+            transform:translate3d(0,105%,0); animation:none;
+            transition:transform .52s var(--is-sheet-ease); will-change:transform;
         }
-        #loginSheetOverlay:not(.hidden) #loginSheetCard { transform:translate3d(0,0,0); }
+        #loginSheetOverlay.is-open #loginSheetCard { transform:translate3d(0,0,0); }
         #loginSheetCard h3 { color:#1E293B; letter-spacing:-.02em; }
         #loginSheetCard .bg-gray-100\\/90 { background:#F1F5F9; }
         #loginSheetCard .tab-pill { transition:color .25s var(--is-ease),background-color .25s var(--is-ease),transform .24s var(--is-ease); }
@@ -681,9 +689,17 @@
         // 2. Buka Bottom Sheet Modal Login
         function openLoginSheet() {
             const overlay = document.getElementById('loginSheetOverlay');
-            switchLoginRole('admin');
+            if (!overlay) return;
+            currentLoginRole = 'admin';
+            document.getElementById('sheetTitle').textContent = 'Login Admin';
+            document.getElementById('sheetSubtitle').textContent = 'Masukkan kredensial akun pengurus Anda';
+            document.getElementById('usernameLabel').textContent = 'Username / Email';
+            document.getElementById('loginUsername').placeholder = 'admin';
+            document.getElementById('usernameIcon').className = 'fa-regular fa-user';
             hideErrorAlert();
+            overlay.classList.remove('is-open');
             overlay.classList.remove('hidden');
+            void overlay.offsetWidth;
             requestAnimationFrame(() => overlay.classList.add('is-open'));
         }
 
@@ -697,41 +713,20 @@
             }, 540);
         }
 
-        // 4. Beralih Tab antara Admin dan Wali Santri
+        // Login Admin saja; tidak lagi bergantung pada elemen tab Wali/Admin yang sudah dihapus.
         function switchLoginRole(role) {
-            currentLoginRole = role;
-            const tabAdmin = document.getElementById('tabAdmin');
-            const tabWali = document.getElementById('tabWali');
-            const sheetTitle = document.getElementById('sheetTitle');
-            const sheetSubtitle = document.getElementById('sheetSubtitle');
-            const usernameLabel = document.getElementById('usernameLabel');
-            const usernameInput = document.getElementById('loginUsername');
-            const demoHint = document.getElementById('demoHint');
-            const usernameIcon = document.getElementById('usernameIcon');
-
+            currentLoginRole = 'admin';
+            const title = document.getElementById('sheetTitle');
+            const subtitle = document.getElementById('sheetSubtitle');
+            const label = document.getElementById('usernameLabel');
+            const input = document.getElementById('loginUsername');
+            const icon = document.getElementById('usernameIcon');
+            if (title) title.textContent = 'Login Admin';
+            if (subtitle) subtitle.textContent = 'Masukkan kredensial akun pengurus Anda';
+            if (label) label.textContent = 'Username / Email';
+            if (input) input.placeholder = 'admin';
+            if (icon) icon.className = 'fa-regular fa-user';
             hideErrorAlert();
-
-            if (role === 'admin') {
-                tabAdmin.className = 'flex-1 py-2.5 text-xs font-bold rounded-xl tab-pill bg-white text-mint-700 shadow-sm flex items-center justify-center gap-1.5';
-                tabWali.className = 'flex-1 py-2.5 text-xs font-bold rounded-xl tab-pill text-gray-500 hover:text-gray-700 flex items-center justify-center gap-1.5';
-                
-                sheetTitle.textContent = 'Login Admin';
-                sheetSubtitle.textContent = 'Masukkan kredensial akun pengurus Anda';
-                usernameLabel.textContent = 'Username / Email';
-                usernameInput.placeholder = 'admin';
-                usernameIcon.className = 'fa-regular fa-user';
-                demoHint.textContent = 'Demo: admin / 123456';
-            } else {
-                tabWali.className = 'flex-1 py-2.5 text-xs font-bold rounded-xl tab-pill bg-white text-mint-700 shadow-sm flex items-center justify-center gap-1.5';
-                tabAdmin.className = 'flex-1 py-2.5 text-xs font-bold rounded-xl tab-pill text-gray-500 hover:text-gray-700 flex items-center justify-center gap-1.5';
-                
-                sheetTitle.textContent = 'Login Wali Santri';
-                sheetSubtitle.textContent = 'Gunakan NIS atau email wali santri terdaftar';
-                usernameLabel.textContent = 'NIS / Email Wali';
-                usernameInput.placeholder = 'wali';
-                usernameIcon.className = 'fa-regular fa-id-card';
-                demoHint.textContent = 'Demo: wali / 123456';
-            }
         }
 
         // 5. Toggle Lihat / Sembunyikan Password
