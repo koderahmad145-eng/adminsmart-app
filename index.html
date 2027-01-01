@@ -687,6 +687,12 @@
         <button type="button" id="keuSheetTabDaftar" onclick="switchKeuanganSheet('daftar')" class="spring-btn px-3 min-h-[32px] font-bold bg-white text-[#065A2B] border border-[#0B7A35]">
           Sheet 3: Daftar Tagihan
         </button>
+        <button type="button" id="keuSheetTabRiwayatBayar" onclick="switchKeuanganSheet('riwayatBayar')" class="spring-btn px-3 min-h-[32px] font-bold bg-white text-[#065A2B] border border-[#0B7A35]">
+          Sheet 4: Daftar Pembayaran
+        </button>
+        <button type="button" id="keuSheetTabBatal" onclick="switchKeuanganSheet('batal')" class="spring-btn px-3 min-h-[32px] font-bold bg-white text-[#065A2B] border border-[#0B7A35]">
+          Sheet 5: Riwayat Batal
+        </button>
       </div>
 
       <div class="flex-1 min-h-0 overflow-y-auto p-4 bg-[#D5E6D6] text-xs">
@@ -818,9 +824,61 @@
                     <th class="px-3 py-2 text-right">Tagihan</th>
                     <th class="px-3 py-2 text-right">Terbayar</th>
                     <th class="px-3 py-2 text-right">Tunggakan</th>
+                    <th class="px-3 py-2 text-center">Aksi</th>
                   </tr>
                 </thead>
                 <tbody id="keuanganTagihanBody" class="divide-y divide-[#C3D6C6]"></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+
+        <div id="keuSheetPaneRiwayatBayar" class="sheet-pane hidden">
+          <div class="bg-white border-2 border-[#065A2B] p-4 space-y-3">
+            <div class="flex flex-wrap items-center justify-between gap-2 border-b border-[#C3D6C6] pb-2">
+              <span class="text-xs font-extrabold text-[#065A2B]">Daftar Pembayaran</span>
+              <input type="text" id="keuBayarSearchInput" oninput="renderDaftarPembayaran()" placeholder="Cari NIS / Nama / Periode / Metode..." class="px-2.5 min-h-[32px] text-xs border border-[#0B7A35] bg-[#F4F9F5] w-60" />
+            </div>
+            <div class="overflow-x-auto border border-[#C3D6C6]">
+              <table class="w-full text-left border-collapse text-xs">
+                <thead class="bg-[#065A2B] text-[#F8DE12] text-[10.5px] font-extrabold uppercase">
+                  <tr>
+                    <th class="px-3 py-2">Tanggal</th>
+                    <th class="px-3 py-2">NIS</th>
+                    <th class="px-3 py-2">Nama</th>
+                    <th class="px-3 py-2">Untuk Tagihan</th>
+                    <th class="px-3 py-2">Metode</th>
+                    <th class="px-3 py-2">Catatan</th>
+                    <th class="px-3 py-2 text-right">Nominal</th>
+                    <th class="px-3 py-2 text-center">Aksi</th>
+                  </tr>
+                </thead>
+                <tbody id="keuDaftarBayarBody" class="divide-y divide-[#C3D6C6]"></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+
+        <div id="keuSheetPaneBatal" class="sheet-pane hidden">
+          <div class="bg-white border-2 border-[#065A2B] p-4 space-y-3">
+            <div class="flex flex-wrap items-center justify-between gap-2 border-b border-[#C3D6C6] pb-2">
+              <span class="text-xs font-extrabold text-[#065A2B]">Riwayat Tagihan &amp; Pembayaran yang Dibatalkan</span>
+              <input type="text" id="keuBatalSearchInput" oninput="renderRiwayatBatal()" placeholder="Cari NIS / Nama / Alasan..." class="px-2.5 min-h-[32px] text-xs border border-[#0B7A35] bg-[#F4F9F5] w-60" />
+            </div>
+            <div class="overflow-x-auto border border-[#C3D6C6]">
+              <table class="w-full text-left border-collapse text-xs">
+                <thead class="bg-[#065A2B] text-[#F8DE12] text-[10.5px] font-extrabold uppercase">
+                  <tr>
+                    <th class="px-3 py-2">Dibatalkan Pada</th>
+                    <th class="px-3 py-2">Jenis</th>
+                    <th class="px-3 py-2">NIS</th>
+                    <th class="px-3 py-2">Nama</th>
+                    <th class="px-3 py-2">Rincian</th>
+                    <th class="px-3 py-2 text-right">Nominal</th>
+                    <th class="px-3 py-2">Alasan</th>
+                  </tr>
+                </thead>
+                <tbody id="keuRiwayatBatalBody" class="divide-y divide-[#C3D6C6]"></tbody>
               </table>
             </div>
           </div>
@@ -830,6 +888,36 @@
       <div class="px-4 py-2.5 bg-[#E3F1E4] border-t border-[#C3D6C6] flex justify-end shrink-0">
         <button type="button" onclick="closeModal('modalKeuangan')" class="spring-btn px-4 min-h-[34px] text-xs font-bold text-[#065A2B] bg-white border border-[#0B7A35]">Tutup</button>
       </div>
+    </div>
+  </div>
+
+  <!-- MODAL KONFIRMASI PEMBATALAN TAGIHAN / PEMBAYARAN -->
+  <div id="modalBatalKeuangan" class="modal-backdrop fixed inset-0 bg-[#14201A]/70 z-[78] items-center justify-center p-4">
+    <div class="modal-panel bg-white border-2 border-[#065A2B] border-t-4 border-t-[#F8DE12] w-full max-w-md">
+      <div class="px-4 py-2.5 bg-[#065A2B] text-white flex items-center justify-between">
+        <h3 class="font-bold text-xs flex items-center gap-2">
+          <i data-lucide="ban" class="w-4 h-4 text-[#F8DE12]"></i> <span id="batalJudul">Batalkan</span>
+        </h3>
+        <button type="button" onclick="closeModal('modalBatalKeuangan')" aria-label="Tutup" class="hover:bg-white/20 px-1.5 flex items-center">
+          <i data-lucide="x" class="w-4 h-4"></i>
+        </button>
+      </div>
+      <form onsubmit="submitPembatalan(event)" class="p-4 space-y-3 text-xs text-[#14201A]">
+        <div id="batalRincian" class="p-3 bg-[#E3F1E4] border-l-4 border-l-[#0B7A35] space-y-1"></div>
+        <label id="batalMassalWrap" class="hidden flex items-start gap-2 p-2.5 border border-[#065A2B] bg-[#F8DE12]/35 text-[11px] font-bold cursor-pointer">
+          <input type="checkbox" id="batalMassal" onchange="perbaruiTombolBatal()" class="w-4 h-4 mt-0.5 accent-[#065A2B]" />
+          <span id="batalMassalTeks"></span>
+        </label>
+        <div>
+          <label for="batalAlasan" class="block text-[11px] font-bold text-[#065A2B] mb-1">Alasan Pembatalan *</label>
+          <input type="text" id="batalAlasan" required minlength="3" maxlength="300" autocomplete="off" placeholder="Contoh: Salah nominal" class="w-full px-3 min-h-[38px] text-xs border border-[#0B7A35] bg-[#F4F9F5] focus:bg-white" />
+        </div>
+        <p class="text-[11px] text-slate-700 leading-relaxed">Data akan dipindah ke Riwayat Batal dan tidak tampil lagi di aplikasi wali. Pembatalan tidak bisa diurungkan; kalau keliru, buat data yang baru.</p>
+        <div class="pt-1 flex items-center justify-end gap-2 border-t border-[#C3D6C6]">
+          <button type="button" onclick="closeModal('modalBatalKeuangan')" class="spring-btn px-3.5 min-h-[36px] text-xs font-bold text-[#065A2B] bg-white border border-[#0B7A35]">Kembali</button>
+          <button type="submit" id="btnSubmitBatal" class="spring-btn px-4 min-h-[36px] text-xs font-extrabold text-white bg-rose-700 hover:bg-rose-800">Batalkan</button>
+        </div>
+      </form>
     </div>
   </div>
 
@@ -1823,6 +1911,7 @@
       state.history = [];
       state.tagihan = [];
       state.pembayaran = [];
+      riwayatBatal = [];
       state.raport = [];
       state.informasi = [];
       appInitializedAfterAuth = false;
@@ -2823,27 +2912,19 @@
     // =========================================================================
     // MODUL KEUANGAN (3 SHEET)
     // =========================================================================
+    const SHEET_KEUANGAN = { tagihan: 'Tagihan', pembayaran: 'Pembayaran', daftar: 'Daftar', riwayatBayar: 'RiwayatBayar', batal: 'Batal' };
     function switchKeuanganSheet(sheetName) {
-      const pTagihan = document.getElementById('keuSheetPaneTagihan');
-      const pBayar = document.getElementById('keuSheetPanePembayaran');
-      const pDaftar = document.getElementById('keuSheetPaneDaftar');
-
-      const tTagihan = document.getElementById('keuSheetTabTagihan');
-      const tBayar = document.getElementById('keuSheetTabPembayaran');
-      const tDaftar = document.getElementById('keuSheetTabDaftar');
-
-      pTagihan.classList.toggle('hidden', sheetName !== 'tagihan');
-      pBayar.classList.toggle('hidden', sheetName !== 'pembayaran');
-      pDaftar.classList.toggle('hidden', sheetName !== 'daftar');
-
-      if (sheetName === 'tagihan') {
-        setActiveSheetTabStyle(tTagihan, [tBayar, tDaftar]);
-      } else if (sheetName === 'pembayaran') {
-        setActiveSheetTabStyle(tBayar, [tTagihan, tDaftar]);
-      } else {
-        setActiveSheetTabStyle(tDaftar, [tTagihan, tBayar]);
-        renderKeuanganTables();
-      }
+      const tabLain = [];
+      let tabAktif = null;
+      Object.entries(SHEET_KEUANGAN).forEach(([kunci, akhiran]) => {
+        document.getElementById('keuSheetPane' + akhiran).classList.toggle('hidden', kunci !== sheetName);
+        const tab = document.getElementById('keuSheetTab' + akhiran);
+        if (kunci === sheetName) tabAktif = tab; else tabLain.push(tab);
+      });
+      setActiveSheetTabStyle(tabAktif, tabLain);
+      if (sheetName === 'daftar') renderKeuanganTables();
+      if (sheetName === 'riwayatBayar') renderDaftarPembayaran();
+      if (sheetName === 'batal') muatRiwayatBatal();
     }
 
     async function openKeuanganModal() {
@@ -3100,7 +3181,7 @@
       );
 
       if (!list.length) {
-        body.innerHTML = `<tr><td colspan="8" class="px-3 py-6 text-center text-slate-500">Belum ada data tagihan.</td></tr>`;
+        body.innerHTML = `<tr><td colspan="9" class="px-3 py-6 text-center text-slate-500">Belum ada data tagihan.</td></tr>`;
         return;
       }
 
@@ -3116,9 +3197,135 @@
             <td class="px-3 py-2 text-right">${formatRupiah(t.nominal)}</td>
             <td class="px-3 py-2 text-right text-[#0B7A35] font-bold">${formatRupiah(t.terbayar)}</td>
             <td class="px-3 py-2 text-right font-extrabold ${sisa > 0 ? 'text-rose-700' : 'text-[#065A2B]'}">${formatRupiah(sisa)}</td>
+            <td class="px-3 py-2 text-center"><button type="button" data-id="${escapeHtml(t.id)}" onclick="bukaPembatalan('tagihan', this.dataset.id)" class="spring-btn px-2.5 min-h-[30px] text-[10.5px] font-bold text-rose-700 bg-white hover:bg-rose-50 border border-rose-700 whitespace-nowrap">Batalkan</button></td>
           </tr>
         `;
       }).join('');
+    }
+
+    function renderDaftarPembayaran() {
+      const body = document.getElementById('keuDaftarBayarBody');
+      if (!body) return;
+      const q = normNis(document.getElementById('keuBayarSearchInput')?.value);
+      const tagihanById = new Map(state.tagihan.map(t => [t.id, t]));
+      const list = state.pembayaran.filter(p => !q || [p.tanggal, p.nis, p.nama, p.periode, p.metode, p.catatan, tagihanById.get(p.tagihan_id)?.keterangan]
+        .some(v => String(v || '').toLowerCase().includes(q)));
+      body.innerHTML = list.length ? list.map(p => `
+          <tr>
+            <td class="px-3 py-2 whitespace-nowrap">${escapeHtml(p.tanggal || '-')}</td>
+            <td class="px-3 py-2 font-bold text-[#065A2B]">${escapeHtml(p.nis)}</td>
+            <td class="px-3 py-2 font-bold">${escapeHtml(p.nama)}</td>
+            <td class="px-3 py-2">${escapeHtml([p.periode, tagihanById.get(p.tagihan_id)?.keterangan].filter(Boolean).join(' — ') || '-')}</td>
+            <td class="px-3 py-2">${escapeHtml(p.metode || '-')}</td>
+            <td class="px-3 py-2">${escapeHtml(p.catatan || '-')}</td>
+            <td class="px-3 py-2 text-right font-extrabold text-[#065A2B]">${formatRupiah(p.nominal)}</td>
+            <td class="px-3 py-2 text-center"><button type="button" data-id="${escapeHtml(p.id)}" onclick="bukaPembatalan('pembayaran', this.dataset.id)" class="spring-btn px-2.5 min-h-[30px] text-[10.5px] font-bold text-rose-700 bg-white hover:bg-rose-50 border border-rose-700 whitespace-nowrap">Batalkan</button></td>
+          </tr>`).join('')
+        : `<tr><td colspan="8" class="px-3 py-6 text-center text-slate-500">${q ? 'Pembayaran tidak ditemukan.' : 'Belum ada pembayaran.'}</td></tr>`;
+    }
+
+    // =========================================================================
+    // PEMBATALAN TAGIHAN & PEMBAYARAN
+    // =========================================================================
+    let riwayatBatal = [];
+    let targetBatal = null;
+
+    async function muatRiwayatBatal() {
+      const body = document.getElementById('keuRiwayatBatalBody');
+      body.innerHTML = `<tr><td colspan="7" class="px-3 py-6 text-center text-slate-500">Memuat riwayat...</td></tr>`;
+      const { data, error } = await ambilSemuaBaris('pembatalan');
+      if (error) {
+        body.innerHTML = `<tr><td colspan="7" class="px-3 py-6 text-center text-rose-700 font-bold">Riwayat gagal dimuat. Periksa internet lalu buka sheet ini lagi.</td></tr>`;
+        return;
+      }
+      riwayatBatal = data;
+      renderRiwayatBatal();
+    }
+
+    function renderRiwayatBatal() {
+      const body = document.getElementById('keuRiwayatBatalBody');
+      const q = normNis(document.getElementById('keuBatalSearchInput')?.value);
+      const list = riwayatBatal.filter(b => !q || [b.nis, b.nama, b.jenis, b.uraian, b.alasan].some(v => String(v || '').toLowerCase().includes(q)));
+      body.innerHTML = list.length ? list.map(b => `
+          <tr>
+            <td class="px-3 py-2 whitespace-nowrap">${escapeHtml(new Date(b.created_at).toLocaleString('id-ID', { timeZone: 'Asia/Jakarta', dateStyle: 'medium', timeStyle: 'short' }))}</td>
+            <td class="px-3 py-2 font-bold">${b.jenis === 'tagihan' ? 'Tagihan' : 'Pembayaran'}</td>
+            <td class="px-3 py-2 font-bold text-[#065A2B]">${escapeHtml(b.nis)}</td>
+            <td class="px-3 py-2 font-bold">${escapeHtml(b.nama)}</td>
+            <td class="px-3 py-2">${escapeHtml(b.uraian || '-')}</td>
+            <td class="px-3 py-2 text-right">${formatRupiah(b.nominal)}</td>
+            <td class="px-3 py-2">${escapeHtml(b.alasan)}</td>
+          </tr>`).join('')
+        : `<tr><td colspan="7" class="px-3 py-6 text-center text-slate-500">${q ? 'Riwayat tidak ditemukan.' : 'Belum ada yang dibatalkan.'}</td></tr>`;
+    }
+
+    const sudahDibayar = t => Number(t.terbayar || 0) > 0 || state.pembayaran.some(p => p.tagihan_id === t.id);
+
+    function bukaPembatalan(jenis, id) {
+      const data = (jenis === 'tagihan' ? state.tagihan : state.pembayaran).find(x => x.id === id);
+      if (!data) { showToast('Data tidak ditemukan. Muat ulang halaman.', 'error'); return; }
+      if (jenis === 'tagihan' && sudahDibayar(data)) {
+        showToast('Tagihan ini sudah ada pembayarannya. Batalkan pembayarannya dulu di Sheet 4.', 'error');
+        return;
+      }
+      const serupa = jenis === 'tagihan' ? state.tagihan.filter(t => t.id !== id && !sudahDibayar(t)
+        && normNis(t.periode) === normNis(data.periode) && normNis(t.keterangan) === normNis(data.keterangan)) : [];
+      targetBatal = { jenis, id, serupa: serupa.map(t => t.id) };
+      const tagihan = jenis === 'tagihan' ? data : state.tagihan.find(t => t.id === data.tagihan_id);
+      document.getElementById('batalJudul').textContent = jenis === 'tagihan' ? 'Batalkan Tagihan' : 'Batalkan Pembayaran';
+      document.getElementById('batalRincian').innerHTML = `
+        <p class="font-extrabold text-[#065A2B]">${escapeHtml(data.nama)} (NIS: ${escapeHtml(data.nis)})</p>
+        <p>${escapeHtml([data.periode, tagihan?.keterangan].filter(Boolean).join(' — ') || '-')}</p>
+        <p class="font-extrabold">${formatRupiah(data.nominal)}${jenis === 'pembayaran' ? ` &bull; ${escapeHtml(data.metode || '-')} &bull; ${escapeHtml(data.tanggal || '-')}` : ''}</p>`;
+      document.getElementById('batalMassal').checked = false;
+      document.getElementById('batalMassalWrap').classList.toggle('hidden', !serupa.length);
+      document.getElementById('batalMassalTeks').textContent = `Batalkan juga untuk ${serupa.length} santri lain dengan periode dan keterangan yang sama. Yang sudah dibayar tidak ikut.`;
+      document.getElementById('batalAlasan').value = '';
+      perbaruiTombolBatal();
+      openModal('modalBatalKeuangan');
+      setTimeout(() => document.getElementById('batalAlasan').focus(), 80);
+    }
+
+    function perbaruiTombolBatal() {
+      const n = document.getElementById('batalMassal').checked ? (targetBatal?.serupa.length || 0) + 1 : 1;
+      document.getElementById('btnSubmitBatal').textContent = targetBatal?.jenis === 'pembayaran' ? 'Batalkan Pembayaran' : (n > 1 ? `Batalkan ${n} Tagihan` : 'Batalkan Tagihan');
+    }
+
+    async function submitPembatalan(e) {
+      e.preventDefault();
+      const target = targetBatal;
+      if (!target) return;
+      const alasan = document.getElementById('batalAlasan').value.trim();
+      if (alasan.length < 3) { showToast('Alasan pembatalan wajib diisi.', 'error'); return; }
+      const ids = [target.id, ...(document.getElementById('batalMassal').checked ? target.serupa : [])];
+      const btn = document.getElementById('btnSubmitBatal');
+      btn.disabled = true;
+      let hasil = null;
+      try {
+        const { data, error } = target.jenis === 'tagihan'
+          ? await supabaseClient.rpc('batalkan_tagihan', { p_ids: ids, p_alasan: alasan })
+          : await supabaseClient.rpc('batalkan_pembayaran', { p_id: target.id, p_alasan: alasan });
+        if (!error) hasil = data;
+      } catch (err) {
+      } finally { btn.disabled = false; }
+      if (!hasil) { showToast('Pembatalan belum dipastikan. Periksa internet lalu tekan lagi; aman diulang.', 'error'); return; }
+      if (!hasil.ok) { showToast(hasil.message || 'Pembatalan ditolak.', 'error'); return; }
+
+      if (target.jenis === 'tagihan') {
+        const batal = new Set(hasil.dibatalkan || []);
+        state.tagihan = state.tagihan.filter(t => !batal.has(t.id));
+      } else {
+        state.pembayaran = state.pembayaran.filter(p => p.id !== target.id);
+      }
+      targetBatal = null;
+      closeModal('modalBatalKeuangan');
+      await loadExtraModulesFromSupabase();
+      renderKeuanganTables();
+      renderDaftarPembayaran();
+      updateKeuTargetPreview();
+      onKeuBayarNisTyped(document.getElementById('keuBayarNisInput').value);
+      showToast(target.jenis === 'pembayaran' ? 'Pembayaran dibatalkan. Sisa tagihan sudah dihitung ulang.'
+        : `${(hasil.dibatalkan || []).length} tagihan dibatalkan${hasil.dilewati ? `, ${hasil.dilewati} dilewati karena sudah dibayar` : ''}.`);
     }
 
     // =========================================================================
@@ -4679,7 +4886,7 @@
     /* Satu proses simpan berjalan pada satu waktu; klik kedua diabaikan. */
     const prosesBerjalan = new Set();
     ['saveNewSantri', 'saveEditedSantri', 'submitTagihanBaru', 'submitInformasiBaru', 'submitSakitCatatanBaru',
-      'saveMapelKelasToSupabase', 'submitRaportBaru', 'processAndPrintSurat', 'markSantriReturned'].forEach(nama => {
+      'saveMapelKelasToSupabase', 'submitRaportBaru', 'submitPembatalan', 'processAndPrintSurat', 'markSantriReturned'].forEach(nama => {
       const asli = window[nama];
       window[nama] = async function (...args) {
         if (prosesBerjalan.has(nama)) { args[0]?.preventDefault?.(); return; }
