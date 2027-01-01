@@ -859,6 +859,25 @@ html.pantul-sendiri .bq-gulir,html.pantul-sendiri #dsGulir{overscroll-behavior:n
 .kaki-kabar{display:grid;grid-template-columns:1fr 1fr;gap:10px;padding:12px 16px calc(12px + env(safe-area-inset-bottom,0px));border-top:1px solid var(--garis);flex:none}.kaki-kabar.satu{grid-template-columns:1fr}@media (min-width:768px){.kaki-kabar{max-width:460px;border:0;padding:12px 26px}}
 .lama-izin{background:none!important;border:0!important;padding:0!important}.lama-isi{min-height:39px;border-radius:12px;background:var(--merek-muda);color:var(--merek-tua);font-size:12px!important;font-weight:600;display:flex;align-items:center;padding:6px 14px;text-transform:uppercase;line-height:1.25}
 </style>
+<style id="animasi-tekan">
+/* kotak abu-abu saat menu, tab, atau baris ditekan, sama dengan BITTOQOH */
+:is(.nav-i,.sm-menu,.tab-lembar button,.ds-menu button,#btnKembali,.ba-ikon,#dsKepala button,.sr,.br[data-ketuk],#dsGrafik button,.ds-baris .tautan,.penuh .modal-panel>div:first-child button){transition:background-color .22s var(--geser),color .22s var(--geser),transform .24s var(--geser),box-shadow .22s var(--geser)!important}
+html :is(#navBawah,#appShell,.modal-backdrop) .ditekan.ditekan:not(.sr):not(.br){background-color:#E2E8F0!important}
+html #navBawah .nav-i.ditekan{transform:scale(.94) translate3d(0,1px,0)}
+html #appShell .sm-menu.ditekan{transform:scale(.98)}
+html #appShell .ds-menu .ditekan{border-radius:16px!important;transform:scale(.95)}
+html #appShell #dsGrafik .ditekan{box-shadow:0 0 0 6px #E2E8F0;border-radius:6px!important}
+html #appShell .tautan.ditekan{box-shadow:0 0 0 6px #E2E8F0;border-radius:6px!important}
+html :is(#btnKembali,.ba-ikon,#dsKepala button,.penuh .modal-panel>div:first-child button).ditekan{border-radius:99px!important;transform:scale(.92)}
+html #halDashboard #dsKepala .ditekan.ditekan,html body[data-hal=dashboard] #bilahAtas .ditekan.ditekan{background-color:rgba(15,23,42,.12)!important}
+:is(.sr,.br[data-ketuk]).ditekan{background-color:#EEF2F6;box-shadow:-16px 0 0 #EEF2F6,16px 0 0 #EEF2F6}
+@media (min-width:768px){:is(.sr,.br[data-ketuk]).ditekan{box-shadow:none}}
+/* tombol berwarna: mengecil dan sedikit gelap */
+:is(.bulat,.tombol-penuh,.tombol-muda,.pil button,button[type=submit],.sr button,.ds-kartu button,.pusat,.aksi-b button,#modalKeluar button,.lg-bawah button){transition:transform .24s var(--geser),filter .22s var(--geser),background-color .25s var(--geser)!important}
+html .tekan-warna.tekan-warna{transform:scale(.96);filter:brightness(.93)}
+html .bulat.tekan-warna.tekan-warna,html .sr button.tekan-warna.tekan-warna{transform:scale(.88)}
+html #navBawah .pusat.tekan-warna.tekan-warna{transform:translate3d(0,-16px,0) scale(.93)}
+</style>
 </head>
 <body class="bg-[#E3F1E4] text-[#14201A] antialiased flex flex-col h-dvh overflow-hidden">
 
@@ -6452,6 +6471,35 @@ const Pantul=(()=>{
     e.preventDefault();Kibor.fokus(el);
     try{el.setSelectionRange(el.value.length,el.value.length);}catch(_){}
   },{passive:false});
+})();
+</script>
+
+<script id="animasi-tekan-js">
+/* Ketukan cepat di HP sering selesai sebelum warnanya sempat terlihat. Di sini kotaknya ditahan sebentar,
+   dan langsung hilang kalau ternyata jari sedang menggulir. */
+(function(){
+  const ABU='.nav-i,.sm-menu,.tab-lembar button,.ds-menu button,#btnKembali,.ba-ikon,#dsKepala button,.sr,.br[data-ketuk],#dsGrafik button,.ds-baris .tautan,.penuh .modal-panel>div:first-child button';
+  const WARNA='.bulat,.sr button,.tombol-penuh,.tombol-muda,.pil button,button[type=submit],.ds-kartu button,.pusat,.aksi-b button,#modalKeluar button,.lg-bawah button';
+  let el=null,kelas='',x=0,y=0,mulai=0,tunda=0;
+  const pasang=()=>{if(el){el.classList.add(kelas);mulai=performance.now();}};
+  const lepas=(e,k,jeda)=>setTimeout(()=>e.classList.remove(k),jeda);
+  function batal(){clearTimeout(tunda);if(el){el.classList.remove(kelas);el=null;}}
+  document.addEventListener('pointerdown',e=>{
+    batal();
+    if(e.button||!e.target.closest)return;
+    const b=e.target.closest(WARNA+','+ABU);
+    if(!b||b.disabled)return;
+    el=b;kelas=b.matches(WARNA)?'tekan-warna':'ditekan';x=e.clientX;y=e.clientY;mulai=0;
+    // baris dan tab bisa digulir, jadi ditunggu sebentar supaya tidak berkedip saat menggulir
+    if(e.pointerType==='touch'&&b.matches('.sr,.br,.tab-lembar button'))tunda=setTimeout(pasang,70);else pasang();
+  },{passive:true,capture:true});
+  document.addEventListener('pointermove',e=>{if(el&&(Math.abs(e.clientX-x)>10||Math.abs(e.clientY-y)>10))batal();},{passive:true,capture:true});
+  document.addEventListener('pointerup',()=>{
+    clearTimeout(tunda);if(!el)return;
+    if(!mulai)pasang();
+    lepas(el,kelas,Math.max(0,190-(performance.now()-mulai)));el=null;
+  },{passive:true,capture:true});
+  ['pointercancel','scroll','blur'].forEach(n=>addEventListener(n,batal,{passive:true,capture:true}));
 })();
 </script>
 
