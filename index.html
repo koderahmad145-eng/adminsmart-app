@@ -587,6 +587,11 @@ button.db-kartu b{display:block;font-size:21px;font-weight:700;color:var(--tinta
 :is(#appShell,.modal-backdrop) label:is([class~="bg-[#0B7A35]"],[class~="bg-[#065A2B]"],[class~="bg-[#F8DE12]"]) :is(svg,span){color:inherit}
 :is(#appShell,.modal-backdrop) label.spring-btn{border-radius:11px}
 .lembar{visibility:hidden;transition:opacity .3s ease,visibility 0s .42s}.lembar.buka{visibility:visible;transition:opacity .3s ease,visibility 0s}
+.modal-backdrop .tab-lembar button{padding:0 16px;font-size:13px;font-weight:600}
+.modal-backdrop .tab-lembar button.pilih{background:var(--h);color:#fff}
+.isi-surat{max-width:768px;margin:0 auto}
+@media (max-width:767px){#formSurat>div:last-child{padding-bottom:28px!important}}
+#suratKeteranganJenis{background:#F1F8F4;border-radius:12px;padding:11px 14px;color:var(--h-tua);font-size:13px;font-weight:500}
 </style>
 </head>
 <body class="bg-[#E3F1E4] text-[#14201A] antialiased flex flex-col h-dvh overflow-hidden">
@@ -1054,7 +1059,7 @@ button.db-kartu b{display:block;font-size:21px;font-weight:700;color:var(--tinta
             </div>
             <div>
               <label class="block text-[10.5px] font-bold text-[#065A2B] mb-1">Nominal Tagihan (Rp) *</label>
-              <input type="number" id="keuTagihanNominal" min="1" required placeholder="Contoh: 150000" class="w-full px-2.5 min-h-[36px] border border-[#0B7A35] bg-[#F4F9F5]" />
+              <input type="text" inputmode="numeric" autocomplete="off" data-nominal id="keuTagihanNominal" required placeholder="Contoh: 150.000" class="w-full px-2.5 min-h-[36px] border border-[#0B7A35] bg-[#F4F9F5]" />
             </div>
 
             <label class="flex items-center gap-2 text-[11px] font-bold text-[#065A2B] cursor-pointer">
@@ -1093,7 +1098,7 @@ button.db-kartu b{display:block;font-size:21px;font-weight:700;color:var(--tinta
               </div>
               <div>
                 <label class="block text-[10.5px] font-bold text-[#065A2B] mb-1">Nominal Bayar (Rp) *</label>
-                <input type="number" id="keuBayarNominal" min="1" required placeholder="Contoh: 150000" class="w-full px-2.5 min-h-[36px] border border-[#0B7A35] bg-[#F4F9F5]" />
+                <input type="text" inputmode="numeric" autocomplete="off" data-nominal id="keuBayarNominal" required placeholder="Contoh: 150.000" class="w-full px-2.5 min-h-[36px] border border-[#0B7A35] bg-[#F4F9F5]" />
               </div>
             </div>
             <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
@@ -1559,45 +1564,6 @@ button.db-kartu b{display:block;font-size:21px;font-weight:700;color:var(--tinta
     </div>
   </div>
 
-  <!-- MODAL SURAT MENYURAT: PILIH JENIS SURAT -->
-  <div id="modalSuratType" class="modal-backdrop fixed inset-0 bg-[#14201A]/70 z-50 items-center justify-center p-4">
-    <div class="modal-panel bg-white border-2 border-[#065A2B] border-t-4 border-t-[#F8DE12] w-full max-w-md">
-      <div class="px-4 py-2.5 bg-[#065A2B] text-white flex items-center justify-between">
-        <h3 class="font-bold text-xs flex items-center gap-2">
-          <i data-lucide="mail-check" class="w-4 h-4 text-[#F8DE12]"></i> Surat Menyurat — معهد الإنارة الإسلامي للبنات
-        </h3>
-        <button type="button" onclick="closeModal('modalSuratType')" class="hover:bg-white/20 px-1.5 flex items-center"><i data-lucide="x" class="w-4 h-4"></i></button>
-      </div>
-      <div class="p-4 space-y-2 text-xs">
-        <p class="text-slate-700 mb-1">Pilih jenis surat yang ingin dibuat:</p>
-        <button type="button" onclick="openSuratFormModal('izin_pulang')" class="spring-btn w-full p-3 border-2 border-[#065A2B] border-l-4 border-l-[#F8DE12] bg-[#F4F9F5] hover:bg-[#E3F1E4] text-left flex items-center justify-between gap-2">
-          <div>
-            <div class="font-extrabold text-[#065A2B]">1. Izin Pulang</div>
-            <div class="text-[10.5px] text-slate-600">Hitung lama izin otomatis, simpan snapshot kamar asal &amp; update status.</div>
-          </div>
-          <i data-lucide="chevron-right" class="w-4 h-4 text-[#065A2B] shrink-0"></i>
-        </button>
-        <button type="button" onclick="openSuratFormModal('pemberhentian')" class="spring-btn w-full p-3 border-2 border-[#065A2B] border-l-4 border-l-rose-700 bg-rose-50/70 hover:bg-rose-100/70 text-left flex items-center justify-between gap-2">
-          <div>
-            <div class="font-extrabold text-rose-900">2. Surat Pemberhentian Santri</div>
-            <div class="text-[10.5px] text-slate-700">Surat resmi pemberhentian &amp; update status database ke "Diberhentikan".</div>
-          </div>
-          <i data-lucide="chevron-right" class="w-4 h-4 text-rose-700 shrink-0"></i>
-        </button>
-        <button type="button" onclick="openSuratFormModal('pengajuan_berhenti')" class="spring-btn w-full p-3 border-2 border-[#065A2B] border-l-4 border-l-[#0B7A35] bg-[#F4F9F5] hover:bg-[#E3F1E4] text-left flex items-center justify-between gap-2">
-          <div>
-            <div class="font-extrabold text-[#065A2B]">3. Pengajuan Berhenti Santri</div>
-            <div class="text-[10.5px] text-slate-600">Dicatat ke Riwayat Santri tanpa langsung mengubah status database utama.</div>
-          </div>
-          <i data-lucide="chevron-right" class="w-4 h-4 text-[#0B7A35] shrink-0"></i>
-        </button>
-      </div>
-      <div class="px-4 py-2.5 bg-[#E3F1E4] border-t border-[#C3D6C6] flex justify-end">
-        <button type="button" onclick="closeModal('modalSuratType')" class="spring-btn px-4 min-h-[34px] text-xs font-bold text-[#065A2B] bg-white border border-[#0B7A35]">Batal</button>
-      </div>
-    </div>
-  </div>
-
   <!-- MODAL FORM SURAT MENYURAT -->
   <div id="modalSuratForm" class="modal-backdrop fixed inset-0 bg-[#14201A]/70 z-[55] items-center justify-center p-4">
     <div class="modal-panel bg-white border-2 border-[#065A2B] border-t-4 border-t-[#F8DE12] w-full max-w-lg max-h-[90vh] flex flex-col overflow-hidden">
@@ -1607,8 +1573,14 @@ button.db-kartu b{display:block;font-size:21px;font-weight:700;color:var(--tinta
         </h3>
         <button type="button" onclick="cancelSuratFormBackToType()" class="hover:bg-white/20 px-1.5 flex items-center"><i data-lucide="x" class="w-4 h-4"></i></button>
       </div>
+      <div class="shrink-0 tab-lembar flex items-center">
+        <button type="button" data-surat="izin_pulang" onclick="pilihTabSurat('izin_pulang')">Izin Pulang</button>
+        <button type="button" data-surat="pemberhentian" onclick="pilihTabSurat('pemberhentian')">Pemberhentian</button>
+        <button type="button" data-surat="pengajuan_berhenti" onclick="pilihTabSurat('pengajuan_berhenti')">Pengajuan Berhenti</button>
+      </div>
       <form id="formSurat" onsubmit="processAndPrintSurat(event)" class="flex-1 min-h-0 flex flex-col overflow-hidden text-xs">
-        <div class="flex-1 min-h-0 overflow-y-auto p-4 space-y-3">
+        <div class="flex-1 min-h-0 overflow-y-auto p-4"><div class="isi-surat space-y-3">
+          <p id="suratKeteranganJenis"></p>
           <input type="hidden" id="suratJenis" value="izin_pulang" />
           <input type="hidden" id="suratMatchedSantriId" value="" />
           <div>
@@ -1641,16 +1613,16 @@ button.db-kartu b{display:block;font-size:21px;font-weight:700;color:var(--tinta
             </div>
           </div>
           <div>
-            <label class="block text-[11px] font-bold text-[#065A2B] mb-1">Alasan / Keterangan Pulang *</label>
-            <textarea id="suratAlasan" rows="2" required placeholder="Tuliskan alasan izin pulang / pemberhentian / pengajuan berhenti..." class="w-full px-3 py-2 text-xs border border-[#0B7A35] bg-white"></textarea>
+            <label id="suratLabelAlasan" for="suratAlasan" class="block text-[11px] font-bold text-[#065A2B] mb-1">Alasan *</label>
+            <textarea id="suratAlasan" rows="2" required placeholder="Tuliskan alasannya" class="w-full px-3 py-2 text-xs border border-[#0B7A35] bg-white"></textarea>
           </div>
           <div>
             <label class="block text-[11px] font-bold text-[#065A2B] mb-1">Penandatangan *</label>
             <input type="text" id="suratPenandatangan" value="Pengasuh معهد الإنارة الإسلامي للبنات" required class="w-full px-3 min-h-[38px] text-xs border border-[#0B7A35] bg-white" />
           </div>
-        </div>
+        </div></div>
         <div class="shrink-0 px-4 py-2.5 bg-[#E3F1E4] border-t border-[#C3D6C6] flex items-center justify-end gap-2">
-          <button type="button" onclick="cancelSuratFormBackToType()" class="spring-btn px-4 min-h-[36px] text-xs font-bold text-[#065A2B] bg-white border border-[#0B7A35]">Batal</button>
+          <button type="button" onclick="cancelSuratFormBackToType()" class="spring-btn px-4 min-h-[36px] text-xs font-bold text-[#065A2B] bg-white border border-[#0B7A35]">Kosongkan</button>
           <button type="submit" id="btnSubmitSurat" class="spring-btn px-4 min-h-[36px] text-xs font-extrabold text-white bg-[#0B7A35] hover:bg-[#065A2B] inline-flex items-center gap-1.5">
             <i data-lucide="printer" class="w-3.5 h-3.5"></i> Cetak Surat (1 Lembar)
           </button>
@@ -4710,13 +4682,13 @@ button.db-kartu b{display:block;font-size:21px;font-weight:700;color:var(--tinta
       e.target.value = '';
     }
 
-    function openSuratTypeModal() {
-      if (!state.records.length) { showToast('Belum ada data santri.', 'error'); return; }
-      openModal('modalSuratType');
-    }
-    function cancelSuratFormBackToType() {
-      closeModal('modalSuratForm');
-      setTimeout(() => openModal('modalSuratType'), 160);
+    function openSuratTypeModal() { return bukaHal('surat'); }
+    function cancelSuratFormBackToType() { openSuratFormModal(document.getElementById('suratJenis').value || 'izin_pulang'); }
+    /* pindah jenis surat: NIS yang sudah diketik dibawa serta */
+    function pilihTabSurat(jenis) {
+      const nis = document.getElementById('suratNisInput').value;
+      openSuratFormModal(jenis);
+      if (nis.trim()) { document.getElementById('suratNisInput').value = nis; onSuratNisTyped(nis); }
     }
     function computeLamaIzinDays(tglMulaiStr, tglKembaliStr) {
       if (!tglMulaiStr || !tglKembaliStr) return null;
@@ -4892,7 +4864,14 @@ button.db-kartu b{display:block;font-size:21px;font-weight:700;color:var(--tinta
       displayEl.textContent = `${days === 0 ? 1 : days} hari`;
     }
     function openSuratFormModal(jenis) {
-      closeModal('modalSuratType');
+      const KET = {
+        izin_pulang: ['Status santri berubah menjadi Izin Pulang.', 'Alasan izin pulang *'],
+        pemberhentian: ['Status santri berubah menjadi Diberhentikan.', 'Alasan pemberhentian *'],
+        pengajuan_berhenti: ['Hanya dicatat di Riwayat Santri. Status santri tidak berubah.', 'Alasan pengajuan berhenti *']
+      }[jenis];
+      document.getElementById('suratKeteranganJenis').textContent = KET[0];
+      document.getElementById('suratLabelAlasan').textContent = KET[1];
+      document.querySelectorAll('[data-surat]').forEach(b => b.classList.toggle('pilih', b.dataset.surat === jenis));
       document.getElementById('suratJenis').value = jenis;
       document.getElementById('suratMatchedSantriId').value = '';
       const titleMap = {
@@ -4910,7 +4889,7 @@ button.db-kartu b{display:block;font-size:21px;font-weight:700;color:var(--tinta
       document.getElementById('suratNomor').value = `SRT/AL-INAROH/${new Date().getFullYear()}/${String(Math.floor(Math.random() * 900) + 100)}`;
       document.getElementById('suratAlasan').value = '';
       updateLamaIzinOtomatis();
-      setTimeout(() => openModal('modalSuratForm'), 160);
+      openModal('modalSuratForm');
     }
     function onSuratNisTyped(rawNis) {
       const q = String(rawNis || '').trim().toLowerCase();
@@ -5327,7 +5306,7 @@ const Kibor=(()=>{
       raport: { judul: 'Raport & Mapel', ikon: 'award', modal: 'modalRaport', buka: () => openRaportModal(), gambar: 'raport' },
       sakit: { judul: 'Sakit & Catatan', ikon: 'heart-pulse', modal: 'modalSakitCatatan', buka: () => openSakitCatatanModal(), gambar: 'catatan' },
       informasi: { judul: 'Informasi', ikon: 'megaphone', modal: 'modalInformasi', buka: () => openInformasiModal(), gambar: 'info' },
-      surat: { judul: 'Surat', ikon: 'mail-check', popup: () => openSuratTypeModal() },
+      surat: { judul: 'Surat', ikon: 'mail-check', modal: 'modalSuratForm', buka: () => openSuratFormModal('izin_pulang') },
       riwayat: { judul: 'Riwayat Santri', ikon: 'history', modal: 'modalRiwayat', buka: () => openRiwayatModal() },
       akun: { judul: 'Akun Wali', ikon: 'user-cog', modal: 'modalAkunWali', buka: () => openAkunWaliModal() }
     };
@@ -5374,7 +5353,7 @@ const Kibor=(()=>{
     async function bukaHal(kunci) {
       const h = HALAMAN[kunci];
       tutupLembar();
-      if (h.popup) return h.popup();
+      if (kunci === 'surat' && !state.records.length) { showToast('Belum ada data santri.', 'error'); return; }
       if (kunci === halDituju) return;
       if (halDituju !== halKini || !elId('halMuat').hidden) halBasi.add(halDituju);
       halBasi.delete(kunci);
@@ -5394,13 +5373,15 @@ const Kibor=(()=>{
       return asli(id);
     })(openModal);
     closeModal = (asli => function (id) {
+      // setelah surat dicetak, tetap di halaman Surat dengan isian baru
+      if (id === 'modalSuratForm' && halKini === 'surat') return openSuratFormModal(elId('suratJenis').value);
       asli(id);
       if (HAL_DARI_MODAL[id] && HAL_DARI_MODAL[id] === halKini) tampilkanHal('dashboard');
     })(closeModal);
 
     async function aksiCepat(jenis) {
       if (jenis === 'santri') return openAddModal();
-      if (jenis === 'surat') return openSuratTypeModal();
+      if (jenis === 'surat') return bukaHal('surat');
       if (jenis === 'sakit') return bukaHal('sakit');
       if (jenis === 'informasi') return bukaHal('informasi');
       await bukaHal('keuangan');
@@ -5669,6 +5650,23 @@ function playAppOpenSplash() {
       s.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 400, fill: 'forwards' });
       setTimeout(() => s.classList.add('is-done'), 420);
     }
+
+    /* ---------- kolom nominal: tampil 15.000, tetapi kode lama tetap membaca 15000 ---------- */
+    function pasangNominal(el) {
+      const asli = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value');
+      const angka = v => /^\s*-/.test(String(v ?? '')) ? '' : String(v ?? '').replace(/,\d{0,2}$/, '').replace(/\D/g, '').replace(/^0+(?=\d)/, '').slice(0, 12);
+      const titik = d => d.replace(/\B(?=(\d{3})+$)/g, '.');
+      Object.defineProperty(el, 'value', { configurable: true, get() { return angka(asli.get.call(this)); }, set(v) { asli.set.call(this, titik(angka(v))); } });
+      el.addEventListener('input', () => {
+        const mentah = asli.get.call(el), sisaKanan = mentah.slice(el.selectionStart ?? mentah.length).replace(/\D/g, '').length;
+        const baru = titik(angka(mentah));
+        asli.set.call(el, baru);
+        let pos = baru.length;
+        for (let n = sisaKanan; n > 0 && pos > 0; pos--) if (/\d/.test(baru[pos - 1])) n--;
+        if (document.activeElement === el) el.setSelectionRange(pos, pos);
+      });
+    }
+    document.querySelectorAll('input[data-nominal]').forEach(pasangNominal);
 
     (function susunTampilan() {
       const menu = ([k, h]) => `<button type="button" class="sm-menu" data-hal="${k}" onclick="bukaHal('${k}')" title="${h.judul.replace('&', '&amp;')}"><i data-lucide="${h.ikon}"></i><span>${h.judul.replace('&', '&amp;')}</span></button>`;
