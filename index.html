@@ -878,6 +878,33 @@ html .tekan-warna.tekan-warna{transform:scale(.96);filter:brightness(.93)}
 html .bulat.tekan-warna.tekan-warna,html .sr button.tekan-warna.tekan-warna{transform:scale(.88)}
 html #navBawah .pusat.tekan-warna.tekan-warna{transform:translate3d(0,-16px,0) scale(.93)}
 </style>
+<style id="judul-rapi">
+/* judul tiap form: hijau, kapital, di tengah, dengan jarak yang sama di semua modul */
+.judul-hal{display:block!important;margin:0 0 12px!important;padding:0!important;border:0!important;background:none!important;text-align:center;font-size:12.5px!important;line-height:18px;font-weight:700!important;letter-spacing:.02em;color:var(--merek)!important;text-transform:uppercase!important}
+.wadah-pane form.border-2,.wadah-pane .pane-form .border-2,.modal-backdrop.hal .pane-form>div{padding:14px 16px 20px!important}
+.wadah-pane .pane-form .pane-form,.modal-backdrop.hal .pane-form>form>div,.modal-backdrop.hal .pane-form .border-2>div{margin-top:0!important}
+.modal-backdrop.hal .pane-form :is(form,.border-2){display:flex!important;flex-direction:column;gap:12px}
+.modal-backdrop.hal .pane-form :is(form,.border-2)>*{margin:0!important}
+.modal-backdrop.hal .pane-form :is(form,.border-2)>.hidden{display:none!important}
+.judul-hal+*{margin-top:0!important}
+.modal-backdrop.hal .pane-form :is(form,.border-2)>.judul-hal{margin-bottom:0!important}
+/* tinggi semua kolom sama, isi pilihan kapital seperti BITTOQOH */
+:is(.wadah-pane,.penuh) :is(input:not([type=checkbox]):not([type=radio]):not([type=file]),select){height:40px!important;min-height:40px!important}
+:is(.wadah-pane,.penuh) select{text-transform:uppercase;-webkit-appearance:none;appearance:none;padding-right:34px!important;background:#fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%231E293B' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E") no-repeat right 12px center/15px!important}
+:is(.wadah-pane,.penuh) input[type=date]{line-height:20px!important;padding-top:9px!important;padding-bottom:9px!important}
+.kolom-tgl{position:relative}.kolom-tgl.kosong::after{content:'PILIH TANGGAL';position:absolute;left:15px;bottom:0;height:40px;display:flex;align-items:center;font-size:12px;color:#94A3B8;pointer-events:none}
+.kolom-tgl.kosong input:not(:focus){color:transparent!important}
+.lama-isi{min-height:40px!important}
+/* keterangan kecil: kapital, abu-abu */
+.modal-backdrop.hal .pane-form :is(label.flex,p:not(.judul-hal):not(.bio p):not(.br p),.petunjuk,.catatan-kecil,#mapelChipsContainer>span:only-child:not(:has(button)),#raportMapelInputsWrap>span){font-size:10.5px!important;line-height:16px;font-weight:400!important;text-transform:uppercase!important;color:#64748B!important}
+.modal-backdrop.hal .pane-form .ket-judul,.ket-judul{text-align:center;font-size:10.5px!important;line-height:16px;font-weight:400!important;text-transform:uppercase!important;color:#64748B!important;margin:-6px 0 12px!important;padding:0!important;background:none!important}
+.catatan-kecil{display:block;width:100%;text-align:left}
+.modal-backdrop .pane-form button>:is(svg,i){display:none!important}
+.pane-form .tombol-muda{justify-content:center}.penuh-lebar{width:100%!important}#mapelNewNameInput+button{min-height:40px!important;height:40px}.modal-backdrop.hal .pane-form :is(#mapelChipsContainer){border:0!important;background:#F8FAFC!important;border-radius:12px;padding:12px!important}
+#suratTanggalKembaliWrap label{min-height:0;line-height:18px}.lama-izin>.lama-isi{height:40px;font-size:11px!important}
+#waliSantriSearch+*{margin-top:8px!important}.garis-bagi{border-top:1px solid #E2E8F0!important;padding-top:14px!important}
+.penuh .grup>div:first-child,:is(#addFieldsContainer,#editFieldsContainer)>div>div:first-child{text-align:center!important}
+</style>
 </head>
 <body class="bg-[#E3F1E4] text-[#14201A] antialiased flex flex-col h-dvh overflow-hidden">
 
@@ -6327,6 +6354,23 @@ function playAppOpenSplash() {
       });
       elId('editFieldsContainer').nextElementSibling.classList.add('bahaya');
 
+      /* judul setiap form dibuat seragam */
+      const judulBaru = t => { const d = document.createElement('h3'); d.className = 'judul-hal'; d.textContent = t; return d; };
+      [['formTagihanBaru', 'Buat tagihan santri'], ['formPembayaranBaru', 'Catat pembayaran santri'], ['formTambahInformasi', 'Tambah informasi untuk wali'], ['formRaportSatuan', 'Input nilai raport'], ['formAkunWaliBaru', 'Buat akun wali baru'], ['formResetPasswordWali', 'Ganti sandi akun wali'], ['formRelasiWaliBaru', 'Hubungkan wali dengan santri']].forEach(([f, t]) => elId(f).prepend(judulBaru(t)));
+      elId('sakitSheetPaneInput').querySelector('form').prepend(judulBaru('Tambah catatan santri'));
+      document.querySelectorAll('.modal-backdrop.hal .sub-judul').forEach(d => { d.className = 'judul-hal'; d.textContent = { 'Import Raport Excel per Kelas': 'Import raport dari Excel' }[d.textContent.trim()] || d.textContent.trim(); });
+      elId('suratKeteranganJenis').className = 'ket-judul'; elId('suratKeteranganJenis').before(judulBaru('Surat izin pulang')); elId('suratKeteranganJenis').previousElementSibling.id = 'suratJudulJenis'; elId('suratLabelAlasan').parentElement.parentElement.classList.add('isi-surat');
+      const petunjukTanggal = w0 => w0.querySelectorAll('input[type=date]').forEach(i => { if (i.parentElement.classList.contains('kolom-tgl')) return; const w = document.createElement('div'); w.className = 'kolom-tgl'; i.before(w); w.append(i); const c = () => w.classList.toggle('kosong', !i.value); i.addEventListener('input', c); i.addEventListener('change', c);
+        // tanggal juga diisi lewat kode, jadi petunjuknya ikut dihapus saat itu
+        const asli = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value'); Object.defineProperty(i, 'value', { configurable: true, get() { return asli.get.call(this); }, set(v) { asli.set.call(this, v); c(); } }); i.form?.addEventListener('reset', () => setTimeout(c, 0)); c(); });
+      document.querySelectorAll('.modal-backdrop.hal').forEach(petunjukTanggal);
+      ['editFieldsContainer', 'addFieldsContainer'].forEach(k => { const w = elId(k); if (!w) return; petunjukTanggal(w); new MutationObserver(() => petunjukTanggal(w)).observe(w, { childList: true, subtree: true }); });
+      document.querySelectorAll('.modal-backdrop.hal .pane-form .tombol-muda').forEach(b => { if (/Template/i.test(b.textContent)) { b.classList.add('penuh-lebar'); b.lastChild.textContent = ' Unduh template Excel'; } });
+      const catatanInfo = elId('formTambahInformasi').querySelector('button[type=submit]').previousElementSibling; catatanInfo.className = 'catatan-kecil'; catatanInfo.parentElement.style.cssText = 'display:grid;gap:12px'; catatanInfo.textContent = 'Seluruh wali: tampil di semua wali. Sesuai NIS: hanya di wali santri itu.';
+      /* kilau saat pindah saringan riwayat dan saat membuka atau menutup form catatan */
+      setRiwayatFilter = (asli => function (m, b) { const beda = state.riwayatFilter !== m; asli(m, b); if (beda && halKini === 'riwayat') { elId('riwayatListBody')?.closest('.bq-gulir')?.scrollTo(0, 0); kilauSebentar(); } })(setRiwayatFilter);
+      openSuratFormModal = (asli => function (j) { asli(j); elId('suratJudulJenis').textContent = { izin_pulang: 'Surat izin pulang', pemberhentian: 'Surat pemberhentian', pengajuan_berhenti: 'Surat pengajuan berhenti' }[j] || 'Surat santri'; })(openSuratFormModal);
+      elId('sakitAlat').addEventListener('click', e => { if (e.composedPath().includes(elId('btnCatatanBaru'))) kilauSebentar(); });
       document.addEventListener('keydown', e => {
         if (e.key === 'Escape') tutupFormLogin();
         if ((e.key === 'Enter' || e.key === ' ') && e.target.matches?.('.br[data-ketuk]')) { e.preventDefault(); e.target.click(); }
