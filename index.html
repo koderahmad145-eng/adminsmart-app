@@ -5692,5 +5692,40 @@ function playAppOpenSplash() {
     initApp();
   </script>
 
+<script id="tombol-kembali">
+/* ==================== TOMBOL KEMBALI HP ====================
+   Setiap pop-up/halaman yang terbuka = satu langkah kembali. Kembali menutup yang paling atas dulu;
+   di halaman utama barulah keluar. iPhone tidak memakai ini karena tidak punya tombol kembali. */
+function pasangTombolKembali(daftar){
+  if(/iP(hone|ad|od)/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1))return;
+  let dalam=0,abaikan=false,antre=false;
+  const terbuka=()=>daftar.flatMap(l=>l.cari().map(el=>()=>l.tutup(el)));
+  const samakan=()=>{
+    antre=false;
+    if(abaikan)return;
+    const n=terbuka().length;
+    if(n>dalam){while(dalam<n)history.pushState({lapis:++dalam},'');}
+    else if(n<dalam){const mundur=dalam-n;dalam=n;abaikan=true;history.go(-mundur);}
+  };
+  const jadwal=()=>{if(!antre){antre=true;setTimeout(samakan,0);}};
+  window.addEventListener('popstate',e=>{
+    if(abaikan){abaikan=false;jadwal();return;}
+    dalam=Number(e.state&&e.state.lapis)||0;
+    for(let i=0,l=terbuka();i<12&&l.length>dalam;i++){l[0]();const b=terbuka();if(b.length>=l.length)break;l=b;}
+    jadwal();
+  });
+  new MutationObserver(jadwal).observe(document.body,{subtree:true,childList:true,attributes:true,attributeFilter:['class','data-hal']});
+  jadwal();
+}
+(function(){
+  const semua=s=>[...document.querySelectorAll(s)];
+  pasangTombolKembali([
+    {cari:()=>semua('.modal-backdrop.is-open:not(.hal):not(#modalRefresh)').reverse(),tutup:el=>closeModal(el.id)},
+    {cari:()=>semua('#lembarLainnya.buka'),tutup:()=>tutupLembar()},
+    {cari:()=>semua('#loginScreen.form-buka:not(.hidden)'),tutup:()=>{if(!elId('tiraiMuat').classList.contains('aktif'))tutupFormLogin();}},
+    {cari:()=>!elId('appShell').classList.contains('hidden')&&halKini!=='dashboard'?[1]:[],tutup:()=>bukaHal('dashboard')}
+  ]);
+})();
+</script>
 </body>
 </html>
