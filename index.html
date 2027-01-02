@@ -1828,6 +1828,7 @@ html #navBawah .pusat.tekan-warna.tekan-warna{transform:translate3d(0,-16px,0) s
       </div>
       <div class="shrink-0 tab-lembar flex items-center">
         <button type="button" data-surat="izin_pulang" onclick="pilihTabSurat('izin_pulang')">Izin Pulang</button>
+        <button type="button" data-surat="perpanjangan_izin_pulang" onclick="pilihTabSurat('perpanjangan_izin_pulang')">Perpanjangan Izin</button>
         <button type="button" data-surat="pemberhentian" onclick="pilihTabSurat('pemberhentian')">Pemberhentian</button>
         <button type="button" data-surat="pengajuan_berhenti" onclick="pilihTabSurat('pengajuan_berhenti')">Pengajuan Berhenti</button>
       </div>
@@ -1856,7 +1857,7 @@ html #navBawah .pusat.tekan-warna.tekan-warna{transform:translate3d(0,-16px,0) s
           <div id="suratTanggalKembaliWrap" class="space-y-2">
             <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 items-end">
               <div>
-                <label class="block text-[11px] font-bold text-[#065A2B] mb-1">Rencana Tanggal Kembali</label>
+                <label id="suratTanggalKembaliLabel" class="block text-[11px] font-bold text-[#065A2B] mb-1">Rencana Tanggal Kembali</label>
                 <input type="date" id="suratTanggalKembali" onchange="updateLamaIzinOtomatis()" oninput="updateLamaIzinOtomatis()" class="w-full px-3 min-h-[38px] text-xs border border-[#0B7A35] bg-white" />
               </div>
               <div class="border border-[#065A2B] bg-[#F8DE12]/40 px-3 py-1.5">
@@ -2910,7 +2911,9 @@ const TandaSimpan = (() => {
             kamar: entry.kamar || '',
             nomorSurat: entry.nomorSurat || '',
             canReturnOneClick: Boolean(entry.canReturnOneClick),
+            tanggalIzinMulai: entry.tanggalIzinMulai || '',
             tanggalKembali: entry.tanggalKembali || '',
+            perpanjanganIzin: Array.isArray(entry.perpanjanganIzin) ? entry.perpanjanganIzin : [],
             sudahKembali: Boolean(entry.sudahKembali)
           })
         }, { onConflict: 'id' });
@@ -3029,7 +3032,9 @@ const TandaSimpan = (() => {
               keterangan: row.keterangan || '',
               createdAt: row.tanggal || '',
               canReturnOneClick: Boolean(extra.canReturnOneClick),
+              tanggalIzinMulai: extra.tanggalIzinMulai || '',
               tanggalKembali: extra.tanggalKembali || '',
+              perpanjanganIzin: Array.isArray(extra.perpanjanganIzin) ? extra.perpanjanganIzin : [],
               sudahKembali: Boolean(extra.sudahKembali)
             };
           });
@@ -5261,6 +5266,15 @@ const TandaSimpan = (() => {
       const displayEl = document.getElementById('suratLamaIzinDisplay');
       if (!displayEl) return;
       if (!tglKembali) { displayEl.textContent = 'Pilih tanggal kembali'; return; }
+      if (document.getElementById('suratJenis')?.value === 'perpanjangan_izin_pulang') {
+        const recId = document.getElementById('suratMatchedSantriId')?.value || '';
+        const rec = state.records.find(r => r.id === recId);
+        const izin = getActiveIzinPulangForSantri(rec);
+        if (!izin || !izin.tanggalKembali) { displayEl.textContent = 'Tidak ada izin aktif untuk diperpanjang'; return; }
+        const extensionDays = computeLamaIzinDays(izin.tanggalKembali, tglKembali);
+        displayEl.textContent = extensionDays === null ? '-' : extensionDays <= 0 ? 'Tanggal baru harus setelah izin lama' : extensionDays + ' hari perpanjangan';
+        return;
+      }
       const days = computeLamaIzinDays(tglMulai, tglKembali);
       if (days === null) { displayEl.textContent = '-'; return; }
       if (days < 0) { displayEl.textContent = 'Tanggal kembali < tanggal surat'; return; }
@@ -5269,6 +5283,7 @@ const TandaSimpan = (() => {
     function openSuratFormModal(jenis) {
       const KET = {
         izin_pulang: ['Status santri berubah menjadi Izin Pulang.', 'Alasan izin pulang *'],
+        perpanjangan_izin_pulang: ['Memperpanjang tanggal kembali pada izin pulang aktif; status santri tetap Izin Pulang.', 'Alasan perpanjangan *'],
         pemberhentian: ['Status santri berubah menjadi Diberhentikan.', 'Alasan pemberhentian *'],
         pengajuan_berhenti: ['Hanya dicatat di Riwayat Santri. Status santri tidak berubah.', 'Alasan pengajuan berhenti *']
       }[jenis];
@@ -5279,11 +5294,14 @@ const TandaSimpan = (() => {
       document.getElementById('suratMatchedSantriId').value = '';
       const titleMap = {
         izin_pulang: 'Surat Izin Pulang Santri',
+        perpanjangan_izin_pulang: 'Surat Perpanjangan Izin Pulang',
         pemberhentian: 'Surat Pemberhentian Santri',
         pengajuan_berhenti: 'Surat Pengajuan Berhenti Santri'
       };
       document.getElementById('suratFormTitle').innerHTML = `<i data-lucide="file-signature" class="w-4 h-4 text-[#F8DE12]"></i> ${titleMap[jenis] || 'Surat Santri'}`;
-      document.getElementById('suratTanggalKembaliWrap').classList.toggle('hidden', jenis !== 'izin_pulang');
+      document.getElementById('suratTanggalKembaliWrap').classList.toggle('hidden', !['izin_pulang', 'perpanjangan_izin_pulang'].includes(jenis));
+      document.getElementById('suratTanggalKembaliLabel').textContent = jenis === 'perpanjangan_izin_pulang' ? 'Tanggal Kembali Baru' : 'Rencana Tanggal Kembali';
+      document.getElementById('suratTanggalKembali').min = '';
       refreshGlobalNisDatalist();
       document.getElementById('suratNisInput').value = '';
       document.getElementById('suratSantriInfoBox').innerHTML = 'Masukkan NIS santri di atas untuk memunculkan data otomatis.';
@@ -5294,18 +5312,49 @@ const TandaSimpan = (() => {
       updateLamaIzinOtomatis();
       openModal('modalSuratForm');
     }
+    function getActiveIzinPulangForSantri(rec) {
+      if (!rec || rec.statusKamar !== 'Izin Pulang') return null;
+      const sameSantri = h => (h.santriId && h.santriId === rec.id) || (h.nis && rec.nis && String(h.nis) === String(rec.nis));
+      return state.history
+        .filter(h => sameSantri(h) && h.kategori === 'Izin Pulang' && !h.sudahKembali)
+        .sort((a, b) => String(b.tanggalKembali || '').localeCompare(String(a.tanggalKembali || '')))[0] || null;
+    }
+    function nextIsoDate(dateStr) {
+      if (!dateStr) return '';
+      const date = new Date(dateStr + 'T00:00:00');
+      if (Number.isNaN(date.getTime())) return '';
+      date.setDate(date.getDate() + 1);
+      return date.getFullYear() + '-' + String(date.getMonth() + 1).padStart(2, '0') + '-' + String(date.getDate()).padStart(2, '0');
+    }
     function onSuratNisTyped(rawNis) {
       const q = String(rawNis || '').trim().toLowerCase();
       const box = document.getElementById('suratSantriInfoBox');
       const hiddenId = document.getElementById('suratMatchedSantriId');
+      const returnInput = document.getElementById('suratTanggalKembali');
+      const jenis = document.getElementById('suratJenis').value;
       const rec = state.records.find(r => String(r.nis || '').trim().toLowerCase() === q);
       if (!rec) {
         hiddenId.value = '';
-        box.innerHTML = q ? `<span class="text-rose-700 font-bold">NIS "${escapeHtml(rawNis)}" belum ditemukan.</span>` : 'Masukkan NIS santri di atas untuk memunculkan data otomatis.';
+        if (returnInput) returnInput.min = '';
+        box.innerHTML = q ? '<span class="text-rose-700 font-bold">NIS "' + escapeHtml(rawNis) + '" belum ditemukan.</span>' : 'Masukkan NIS santri di atas untuk memunculkan data otomatis.';
         return;
       }
       hiddenId.value = rec.id;
-      box.innerHTML = `<div class="font-extrabold text-[#065A2B]">${escapeHtml(rec.nama || '-')} (NIS: ${escapeHtml(rec.nis || '-')})</div><div>Kelas: <strong>${escapeHtml(rec.kelas || '-')}</strong> &bull; Kamar: <strong>${escapeHtml(rec.kamar || '-')}</strong> (${escapeHtml(rec.statusKamar || '-')})</div>`;
+      const info = '<div class="font-extrabold text-[#065A2B]">' + escapeHtml(rec.nama || '-') + ' (NIS: ' + escapeHtml(rec.nis || '-') + ')</div><div>Kelas: <strong>' + escapeHtml(rec.kelas || '-') + '</strong> &bull; Kamar: <strong>' + escapeHtml(rec.kamar || '-') + '</strong> (' + escapeHtml(rec.statusKamar || '-') + ')</div>';
+      if (jenis === 'perpanjangan_izin_pulang') {
+        const izin = getActiveIzinPulangForSantri(rec);
+        const minDate = izin ? nextIsoDate(izin.tanggalKembali) : '';
+        if (returnInput) returnInput.min = minDate;
+        const countdown = izin ? getCountdownInfo(izin.tanggalKembali, false) : null;
+        const expired = !izin || !izin.tanggalKembali || !minDate || (countdown && countdown.isLate);
+        const status = expired
+          ? '<div class="mt-1 font-bold text-rose-700">' + (izin ? 'Izin lama sudah melewati tanggal kembali atau tanggalnya belum lengkap. Buat surat izin baru jika disetujui.' : 'Tidak ada izin pulang aktif untuk santri ini.') + '</div>'
+          : '<div class="mt-1 font-bold text-[#065A2B]">Izin aktif sampai ' + escapeHtml(izin.tanggalKembali) + '. Tanggal kembali baru harus setelah tanggal tersebut.</div>';
+        box.innerHTML = info + status;
+        return;
+      }
+      if (returnInput) returnInput.min = '';
+      box.innerHTML = info;
     }
     async function processAndPrintSurat(e) {
       e.preventDefault();
@@ -5328,7 +5377,48 @@ const TandaSimpan = (() => {
       let headingSurat = 'SURAT IZIN PULANG SANTRI';
       let bodyParagraph = '';
 
-      if (jenis === 'izin_pulang') {
+      if (jenis === 'perpanjangan_izin_pulang') {
+        const izinAktif = getActiveIzinPulangForSantri(rec);
+        if (!izinAktif) { showToast('Tidak ada izin pulang aktif untuk diperpanjang.', 'error'); return; }
+        const countdown = getCountdownInfo(izinAktif.tanggalKembali, false);
+        if (!izinAktif.tanggalKembali || !nextIsoDate(izinAktif.tanggalKembali) || (countdown && countdown.isLate)) {
+          showToast('Izin pulang sudah melewati tanggal kembali atau tanggalnya belum lengkap. Buat surat izin pulang baru jika disetujui.', 'error');
+          return;
+        }
+        if (!nomorSurat || !tanggalSurat || !tanggalKembali || !alasan || !penandatangan) {
+          showToast('Lengkapi nomor, tanggal, tanggal kembali baru, alasan, dan penandatangan.', 'error');
+          return;
+        }
+        if (tanggalKembali <= izinAktif.tanggalKembali) {
+          showToast('Tanggal kembali baru harus setelah tanggal izin yang sedang berlaku.', 'error');
+          return;
+        }
+        if (tanggalSurat > tanggalKembali) {
+          showToast('Tanggal surat tidak boleh setelah tanggal kembali baru.', 'error');
+          return;
+        }
+        headingSurat = 'SURAT PERPANJANGAN IZIN PULANG SANTRI';
+        const rincianPerpanjangan = {
+          nomorSurat: nomorSurat,
+          tanggalSurat: tanggalSurat,
+          tanggalKembaliSebelum: izinAktif.tanggalKembali,
+          tanggalKembaliBaru: tanggalKembali,
+          alasan: alasan,
+          penandatangan: penandatangan,
+          dibuatPada: new Date().toLocaleString('id-ID')
+        };
+        const riwayatDiperbarui = {
+          ...izinAktif,
+          tanggalKembali: tanggalKembali,
+          perpanjanganIzin: [...(Array.isArray(izinAktif.perpanjanganIzin) ? izinAktif.perpanjanganIzin : []), rincianPerpanjangan],
+          keterangan: [izinAktif.keterangan || '', 'Perpanjangan ' + nomorSurat + ': tanggal kembali ' + izinAktif.tanggalKembali + ' menjadi ' + tanggalKembali + '. Alasan: ' + alasan].filter(Boolean).join(' | ')
+        };
+        const updateIzinRes = await syncHistoryToSupabase(riwayatDiperbarui);
+        if (!updateIzinRes.ok) { showToast('Gagal menyimpan perpanjangan izin ke Supabase: ' + updateIzinRes.message, 'error'); return; }
+        state.history = dedupeHistoryById(state.history.map(h => h.id === izinAktif.id ? riwayatDiperbarui : h));
+        saveRecords();
+        bodyParagraph = 'Izin pulang berdasarkan surat nomor <strong>' + escapeHtml(izinAktif.nomorSurat || '-') + '</strong> yang semula berlaku sampai <strong>' + escapeHtml(izinAktif.tanggalKembali) + '</strong> diperpanjang secara resmi sampai <strong>' + escapeHtml(tanggalKembali) + '</strong>. Alasan perpanjangan: <em>"' + escapeHtml(alasan) + '"</em>.';
+      } else if (jenis === 'izin_pulang') {
         state.history.forEach(h => {
           const sameSantri = (h.santriId && h.santriId === rec.id) || (h.nis && rec.nis && String(h.nis) === String(rec.nis));
           if (sameSantri && h.kategori === 'Izin Pulang' && !h.sudahKembali) {
@@ -5356,7 +5446,9 @@ const TandaSimpan = (() => {
           statusBaru: 'Izin Pulang',
           keterangan: `${alasan} (Lama izin: ${lamaIzinText}, No: ${nomorSurat})`,
           canReturnOneClick: true,
+          tanggalIzinMulai: tanggalSurat || '',
           tanggalKembali: tanggalKembali || '',
+          perpanjanganIzin: [],
           sudahKembali: false
         });
       } else if (jenis === 'pemberhentian') {
@@ -5373,24 +5465,26 @@ const TandaSimpan = (() => {
         riwayatBaru = ({ santriId: rec.id, nis: rec.nis || '-', nama: rec.nama || '-', kelas: rec.kelas || '-', kamar: rec.kamar || '-', kategori: 'Pengajuan Berhenti', statusBaru: 'Pengajuan Berhenti', keterangan: `Pengajuan berhenti: ${alasan} — No: ${nomorSurat}`, canReturnOneClick: false });
       }
 
-      const syncRes = await syncSantriUpdateByIdToSupabase(rec);
-      if (!syncRes.ok) {
-        showToast('Gagal menyimpan perubahan surat ke Supabase: ' + syncRes.message, 'error');
-        return;
-      }
-
-      // Riwayat dicatat setelah status santri benar-benar tersimpan.
       let riwayatError = '';
-      for (const h of izinLama) {
-        const r = await syncHistoryToSupabase({ ...h, sudahKembali: true });
-        if (r.ok) h.sudahKembali = true; else riwayatError = r.message;
-      }
-      const riwayatRes = await pushHistoryEntry(riwayatBaru);
-      if (!riwayatRes.ok) riwayatError = riwayatRes.message;
+      if (jenis !== 'perpanjangan_izin_pulang') {
+        const syncRes = await syncSantriUpdateByIdToSupabase(rec);
+        if (!syncRes.ok) {
+          showToast('Gagal menyimpan perubahan surat ke Supabase: ' + syncRes.message, 'error');
+          return;
+        }
 
-      state.records[idx] = mapSupabaseRowToRecord(syncRes.row || mapRecordToSupabaseRow(rec));
-      saveRecords();
-      renderTable();
+        // Riwayat dicatat setelah status santri benar-benar tersimpan.
+        for (const h of izinLama) {
+          const r = await syncHistoryToSupabase({ ...h, sudahKembali: true });
+          if (r.ok) h.sudahKembali = true; else riwayatError = r.message;
+        }
+        const riwayatRes = await pushHistoryEntry(riwayatBaru);
+        if (!riwayatRes.ok) riwayatError = riwayatRes.message;
+
+        state.records[idx] = mapSupabaseRowToRecord(syncRes.row || mapRecordToSupabaseRow(rec));
+        saveRecords();
+        renderTable();
+      }
       closeModal('modalSuratForm');
 
       const area = document.getElementById('printArea');
